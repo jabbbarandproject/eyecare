@@ -1,0 +1,132 @@
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-8);
+  align-items: center;
+  padding: var(--sp-9) 0;
+}
+
+.heroText h1 {
+  font-size: var(--fs-2xl);
+  margin-bottom: var(--sp-4);
+}
+
+.heroText p {
+  color: var(--text-secondary);
+  line-height: 1.7;
+  margin-bottom: var(--sp-4);
+}
+
+.heroImage {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  aspect-ratio: 4/3;
+  box-shadow: var(--shadow-md);
+}
+
+.heroImage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.statsRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-5);
+  margin-top: var(--sp-6);
+}
+
+.stat {
+  text-align: center;
+}
+
+.statNum {
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  color: var(--color-navy-900);
+  display: block;
+}
+
+.statLabel {
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.doctorsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-5);
+}
+
+.doctorCard {
+  overflow: hidden;
+}
+
+.doctorPhoto {
+  aspect-ratio: 5/6;
+  overflow: hidden;
+}
+
+.doctorPhoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.doctorBody {
+  padding: var(--sp-5);
+}
+
+.doctorBody h3 {
+  font-size: var(--fs-md);
+  margin-bottom: 2px;
+}
+
+.doctorTitle {
+  font-size: var(--fs-sm);
+  color: var(--color-amber-600);
+  font-weight: 700;
+  margin-bottom: var(--sp-3);
+}
+
+.specialtyTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+
+.specialtyTags span {
+  font-size: var(--fs-xs);
+  background: var(--color-teal-100);
+  color: var(--color-navy-800);
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+}
+
+.credentials {
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  margin-bottom: var(--sp-3);
+  line-height: 1.5;
+}
+
+.bio {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+  .doctorsGrid {
+    grid-template-columns: 1fr;
+  }
+}

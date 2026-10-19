@@ -1,0 +1,64 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--color-navy-900);
+}
+
+.mark {
+  flex-shrink: 0;
+}
+
+.ring {
+  color: var(--color-amber-500);
+}
+
+.eyeShape {
+  fill: var(--color-teal-100);
+  stroke: var(--color-navy-800);
+  stroke-width: 1.4;
+}
+
+.iris {
+  fill: var(--color-navy-800);
+}
+
+.pupil {
+  fill: var(--color-amber-500);
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+  color: var(--color-navy-900);
+}
+
+.wordmark em {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--color-amber-600);
+}
+
+.light .wordmark,
+.light.logo {
+  color: var(--text-inverse);
+}
+
+.light .wordmark {
+  color: var(--text-inverse);
+}
+
+.light .wordmark em {
+  color: var(--color-amber-400);
+}
+
+.light .eyeShape {
+  fill: rgba(255, 255, 255, 0.12);
+  stroke: var(--text-inverse);
+}
+
+.light .iris {
+  fill: var(--text-inverse);
+}

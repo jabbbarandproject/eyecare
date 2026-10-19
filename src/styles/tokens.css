@@ -1,0 +1,107 @@
+/* ==========================================================================
+   LUMEN EYE CARE — DESIGN TOKENS
+   Design system: "Clinical Warmth"
+   Palette rationale:
+     - Deep teal/navy (#0B3D3E, #0A2F3C) = trust, clinical precision, optics
+     - Warm amber/gold (#E8A64C) = optimism, warmth, the "lens flare" accent
+     - Soft clinical off-white (#FAF7F2) = clean, airy background, not sterile white
+     - Muted rose (#D97757) reserved for alerts/errors in a warm, non-jarring tone
+   Typography pairing:
+     - Fraunces (serif, variable optical size) for display/headings -> premium, editorial, human
+     - Plus Jakarta Sans (geometric sans) for body/UI -> clean, modern, legible
+   ========================================================================== */
+
+:root {
+  /* ---- Color: Core Palette ---- */
+  --color-navy-900: #0a2f3c;
+  --color-navy-800: #0b3d3e;
+  --color-navy-700: #115356;
+  --color-navy-600: #1b6d6f;
+  --color-teal-500: #2a8c87;
+  --color-teal-300: #7fc2bc;
+  --color-teal-100: #dcefec;
+
+  --color-amber-600: #c9832f;
+  --color-amber-500: #e8a64c;
+  --color-amber-400: #f0bd73;
+  --color-amber-200: #fbe5c2;
+  --color-amber-100: #fdf1dd;
+
+  --color-rose-500: #d97757;
+  --color-rose-100: #fbe6dd;
+
+  --color-cream-50: #fefcf9;
+  --color-cream-100: #faf7f2;
+  --color-cream-200: #f2ece2;
+
+  --color-ink-900: #121a1d;
+  --color-ink-700: #37474c;
+  --color-ink-500: #5f7075;
+  --color-ink-300: #a3b0b3;
+  --color-ink-100: #e4e9ea;
+
+  --color-white: #ffffff;
+  --color-success: #3f8f5f;
+  --color-error: #c1503c;
+
+  /* ---- Semantic ---- */
+  --bg-page: var(--color-cream-100);
+  --bg-surface: var(--color-white);
+  --bg-surface-alt: var(--color-cream-50);
+  --bg-dark: var(--color-navy-900);
+  --text-primary: var(--color-ink-900);
+  --text-secondary: var(--color-ink-500);
+  --text-inverse: var(--color-cream-50);
+  --accent-primary: var(--color-amber-500);
+  --accent-primary-hover: var(--color-amber-600);
+  --brand-primary: var(--color-navy-800);
+  --border-subtle: var(--color-ink-100);
+
+  /* ---- Typography ---- */
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-base: 1rem;
+  --fs-md: 1.125rem;
+  --fs-lg: 1.375rem;
+  --fs-xl: 1.75rem;
+  --fs-2xl: 2.25rem;
+  --fs-3xl: 3rem;
+  --fs-4xl: 3.75rem;
+
+  /* ---- Spacing scale ---- */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+  --sp-7: 2.5rem;
+  --sp-8: 3rem;
+  --sp-9: 4rem;
+  --sp-10: 5rem;
+  --sp-12: 7rem;
+
+  /* ---- Radii & Shadows ---- */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 1px 3px rgba(10, 47, 60, 0.08);
+  --shadow-md: 0 8px 24px rgba(10, 47, 60, 0.1);
+  --shadow-lg: 0 20px 48px rgba(10, 47, 60, 0.16);
+  --shadow-glow: 0 0 0 4px rgba(232, 166, 76, 0.22);
+
+  /* ---- Layout ---- */
+  --container-max: 1240px;
+  --header-height: 76px;
+
+  /* ---- Motion ---- */
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 160ms var(--ease-standard);
+  --transition-base: 240ms var(--ease-standard);
+  --transition-slow: 420ms var(--ease-standard);
+}
