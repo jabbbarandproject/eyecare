@@ -34,7 +34,7 @@ export async function listMessages(query: AdminMessageQuery) {
     ];
   }
 
-  const [items, total] = await prisma.$transaction([
+  const [items, total] = await Promise.all([
     prisma.contactMessage.findMany({
       where,
       orderBy: { createdAt: "desc" },

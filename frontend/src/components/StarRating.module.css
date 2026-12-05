@@ -1,24 +1,45 @@
 .stars {
   display: inline-flex;
-  letter-spacing: 1px;
+  align-items: center;
+  gap: 2px;
+  line-height: 1;
 }
 
-.filled {
-  color: var(--color-amber-500);
+.star {
+  position: relative;
+  display: inline-flex;
+}
+
+.star svg {
+  width: 1em;
+  height: 1em;
 }
 
 .empty {
   color: var(--color-ink-100);
+  fill: var(--color-ink-100);
+}
+
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  display: inline-flex;
+}
+
+.filled {
+  color: var(--color-amber-500);
+  fill: var(--color-amber-500);
 }
 
 .sm {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 .md {
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 
 .lg {
-  font-size: 1.2rem;
+  font-size: 1.25rem;
 }

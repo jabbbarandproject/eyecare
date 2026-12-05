@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { optionalAuth } from "../../middlewares/auth.js";
 import { validate } from "../../middlewares/validate.js";
 import * as appointmentController from "./appointment.controller.js";
 import {
@@ -11,7 +10,6 @@ const router = Router();
 
 router.post(
   "/",
-  optionalAuth,
   validate(createAppointmentSchema),
   appointmentController.create,
 );

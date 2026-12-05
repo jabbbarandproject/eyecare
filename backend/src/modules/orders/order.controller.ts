@@ -6,21 +6,14 @@ import * as orderService from "./order.service.js";
 import type {
   AdminOrderQuery,
   CreateOrderBody,
-  MyOrdersQuery,
   UpdateOrderStatusBody,
   UpdatePaymentStatusBody,
 } from "./order.validation.js";
 
 export const create = asyncHandler(async (req: Request, res: Response) => {
   const body = req.validated?.body as CreateOrderBody;
-  const order = await orderService.createOrder(body, req.user?.id);
+  const order = await orderService.createOrder(body);
   return sendCreated(res, order);
-});
-
-export const listMine = asyncHandler(async (req: Request, res: Response) => {
-  const query = (req.validated?.query ?? req.query) as MyOrdersQuery;
-  const { items, meta } = await orderService.listMyOrders(req.user!.id, query);
-  return sendSuccess(res, items, meta);
 });
 
 export const track = asyncHandler(async (req: Request, res: Response) => {

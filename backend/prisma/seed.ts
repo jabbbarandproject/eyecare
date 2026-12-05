@@ -451,8 +451,6 @@ async function seed() {
   console.log("🌱 Seeding Lumen Eye Care database...");
 
   const passwordHash = await bcrypt.hash("Admin@12345", 12);
-  const staffHash = await bcrypt.hash("Staff@12345", 12);
-  const customerHash = await bcrypt.hash("Customer@12345", 12);
 
   await prisma.user.upsert({
     where: { email: "admin@lumeneyecare.test" },
@@ -464,30 +462,6 @@ async function seed() {
       role: "ADMIN",
     },
     update: { role: "ADMIN", isActive: true, passwordHash },
-  });
-
-  await prisma.user.upsert({
-    where: { email: "staff@lumeneyecare.test" },
-    create: {
-      firstName: "Rohan",
-      lastName: "Patel",
-      email: "staff@lumeneyecare.test",
-      passwordHash: staffHash,
-      role: "STAFF",
-    },
-    update: { role: "STAFF", isActive: true, passwordHash: staffHash },
-  });
-
-  await prisma.user.upsert({
-    where: { email: "customer@example.com" },
-    create: {
-      firstName: "Demo",
-      lastName: "Customer",
-      email: "customer@example.com",
-      passwordHash: customerHash,
-      role: "CUSTOMER",
-    },
-    update: { role: "CUSTOMER", isActive: true, passwordHash: customerHash },
   });
 
   const categoryBySlug = new Map<string, string>();
@@ -668,9 +642,7 @@ async function seed() {
   }
 
   console.log("✅ Seed complete.");
-  console.log("   Admin:    admin@lumeneyecare.test / Admin@12345");
-  console.log("   Staff:    staff@lumeneyecare.test / Staff@12345");
-  console.log("   Customer: customer@example.com / Customer@12345");
+  console.log("   Owner (admin panel): admin@lumeneyecare.test / Admin@12345");
 }
 
 seed()

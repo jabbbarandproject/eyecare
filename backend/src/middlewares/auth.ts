@@ -56,19 +56,6 @@ export const authenticate = asyncHandler(
   },
 );
 
-/** Attaches the user when a valid session exists, otherwise continues as guest. */
-export const optionalAuth = asyncHandler(
-  async (req: Request, _res: Response, next: NextFunction) => {
-    try {
-      const user = await resolveUser(req);
-      if (user) req.user = user;
-    } catch {
-      // Guests are allowed on these routes; an invalid token simply means guest.
-    }
-    next();
-  },
-);
-
 /** Restricts a route to one or more roles. Must run after `authenticate`. */
 export const authorize =
   (...roles: Role[]): RequestHandler =>

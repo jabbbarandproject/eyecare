@@ -1,4 +1,5 @@
-export type Role = "ADMIN" | "STAFF" | "CUSTOMER";
+/** The admin panel is owner-only, so ADMIN is the only role. */
+export type Role = "ADMIN";
 
 export interface AuthUser {
   id: string;

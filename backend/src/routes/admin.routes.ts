@@ -11,13 +11,13 @@ import doctorAdminRoutes from "../modules/doctors/doctor.admin.routes.js";
 import promoAdminRoutes from "../modules/promos/promo.admin.routes.js";
 import contactAdminRoutes from "../modules/contact/contact.admin.routes.js";
 import settingAdminRoutes from "../modules/settings/setting.admin.routes.js";
-import userRoutes from "../modules/users/user.routes.js";
+import uploadRoutes from "../modules/uploads/upload.routes.js";
 
 const router = Router();
 
-// Every admin endpoint requires a valid session with a staff/admin role.
+// The admin panel is owner-only: every endpoint needs a valid ADMIN session.
 router.use(authenticate);
-router.use(authorize("ADMIN", "STAFF"));
+router.use(authorize("ADMIN"));
 
 router.use("/dashboard", dashboardRoutes);
 router.use("/orders", orderAdminRoutes);
@@ -28,9 +28,7 @@ router.use("/services", serviceAdminRoutes);
 router.use("/doctors", doctorAdminRoutes);
 router.use("/promos", promoAdminRoutes);
 router.use("/messages", contactAdminRoutes);
-
-// Destructive / sensitive areas are admin-only.
-router.use("/settings", authorize("ADMIN"), settingAdminRoutes);
-router.use("/users", authorize("ADMIN"), userRoutes);
+router.use("/settings", settingAdminRoutes);
+router.use("/uploads", uploadRoutes);
 
 export default router;

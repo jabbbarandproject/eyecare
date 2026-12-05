@@ -28,6 +28,7 @@
 }
 
 .wordmark {
+  white-space: nowrap;
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 1.25rem;
@@ -61,4 +62,19 @@
 
 .light .iris {
   fill: var(--text-inverse);
+}
+
+@media (max-width: 400px) {
+  .logo {
+    gap: 0.45rem;
+  }
+
+  .mark {
+    width: 32px;
+    height: 32px;
+  }
+
+  .wordmark {
+    font-size: 1.125rem;
+  }
 }

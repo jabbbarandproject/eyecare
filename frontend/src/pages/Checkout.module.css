@@ -1,144 +1,254 @@
 .layout {
   display: grid;
-  grid-template-columns: 1fr 340px;
-  gap: var(--sp-7);
-  align-items: flex-start;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  align-items: start;
+  gap: clamp(1.5rem, 1rem + 2vw, 2.5rem);
 }
 
 .formSection {
-  padding: var(--sp-6);
   margin-bottom: var(--sp-5);
+  padding: clamp(1.25rem, 0.75rem + 1.5vw, 2rem);
+}
+
+.formSection:last-child {
+  margin-bottom: 0;
 }
 
 .formSection h3 {
-  font-size: var(--fs-md);
-  margin-bottom: var(--sp-5);
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-6);
+  font-size: var(--fs-xl);
+}
+
+.formSection :global(.field:last-child) {
+  margin-bottom: 0;
 }
 
 .stepBadge {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--color-navy-800);
-  color: var(--text-inverse);
-  font-size: var(--fs-xs);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-navy-800);
+  color: var(--text-inverse);
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
   font-weight: 700;
 }
 
 .paymentOptions {
-  display: flex;
-  gap: var(--sp-4);
-  margin-bottom: var(--sp-5);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-6);
 }
 
 .paymentOption {
-  flex: 1;
-  border: 1.5px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: var(--sp-4);
   display: flex;
   align-items: center;
   gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
   cursor: pointer;
-  transition: border-color var(--transition-fast), background var(--transition-fast);
+  transition: border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.paymentOption:hover {
+  border-color: var(--color-ink-300);
 }
 
 .paymentOption.active {
-  border-color: var(--color-amber-500);
-  background: var(--color-amber-100);
+  border-color: var(--color-navy-800);
+  background: var(--color-cream-50);
+  box-shadow: 0 0 0 3px rgba(11, 61, 62, 0.08);
 }
 
 .paymentOption input {
-  accent-color: var(--color-amber-500);
   width: 18px;
   height: 18px;
+  accent-color: var(--color-navy-800);
 }
 
-.paymentOption span {
-  font-weight: 700;
+.paymentIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--color-teal-100);
+  color: var(--color-navy-700);
+}
+
+.paymentIcon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.paymentText strong,
+.paymentText small {
+  display: block;
+  line-height: 1.35;
+}
+
+.paymentText strong {
   font-size: var(--fs-sm);
+  color: var(--color-navy-900);
+}
+
+.paymentText small {
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
 }
 
 .cardFieldsRow {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--sp-4);
+  column-gap: var(--sp-4);
 }
 
 .codNote {
-  background: var(--color-teal-100);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
   padding: var(--sp-4);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
+  background: var(--color-teal-100);
   font-size: var(--fs-sm);
+  line-height: var(--lh-body);
   color: var(--color-navy-800);
 }
 
+.codNote svg {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+}
+
 .summaryCard {
-  padding: var(--sp-6);
   position: sticky;
   top: calc(var(--header-height) + var(--sp-4));
+  padding: var(--sp-6);
 }
 
 .summaryCard h3 {
-  font-size: var(--fs-lg);
   margin-bottom: var(--sp-5);
+  font-size: var(--fs-xl);
 }
 
 .miniItem {
   display: flex;
-  gap: var(--sp-3);
   align-items: center;
+  gap: var(--sp-3);
   margin-bottom: var(--sp-4);
 }
 
 .miniItem img {
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
   border-radius: var(--radius-sm);
   object-fit: cover;
+  background: var(--color-cream-200);
 }
 
 .miniItem div {
   flex: 1;
-  font-size: var(--fs-sm);
+  min-width: 0;
 }
 
-.miniItem .qty {
-  color: var(--text-secondary);
+.miniName,
+.qty {
+  display: block;
+}
+
+.miniName {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: var(--lh-snug);
+  color: var(--color-navy-900);
+}
+
+.qty {
   font-size: var(--fs-xs);
+  color: var(--text-secondary);
+}
+
+.miniItem > span {
+  font-size: var(--fs-sm);
+  font-weight: 600;
 }
 
 .summaryRow {
   display: flex;
   justify-content: space-between;
-  font-size: var(--fs-sm);
   margin-bottom: var(--sp-3);
-  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  color: var(--color-ink-700);
+}
+
+.summaryRow span:last-child {
+  font-weight: 600;
+  color: var(--color-navy-900);
+}
+
+.miniItem + .summaryRow {
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.summaryRow.discount span {
+  color: var(--color-success);
 }
 
 .summaryRow.total {
-  color: var(--color-navy-900);
-  font-weight: 700;
-  font-size: var(--fs-md);
-  border-top: 1px solid var(--border-subtle);
+  margin-top: var(--sp-4);
   padding-top: var(--sp-4);
-  margin-top: var(--sp-3);
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--color-navy-900);
 }
 
-@media (max-width: 900px) {
+.placeBtn {
+  margin-top: var(--sp-5);
+}
+
+.secureNote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.secureNote svg {
+  width: 14px;
+  height: 14px;
+  color: var(--color-success);
+}
+
+@media (max-width: 960px) {
   .layout {
     grid-template-columns: 1fr;
   }
+
+  .summaryCard {
+    position: static;
+  }
+}
+
+@media (max-width: 560px) {
   .cardFieldsRow {
     grid-template-columns: 1fr;
-  }
-  .paymentOptions {
-    flex-direction: column;
   }
 }

@@ -59,6 +59,9 @@ export async function validatePromo(input: ValidatePromoBody) {
     description: promo.description,
     type: promo.type,
     value: toNumber(promo.value),
+    minSubtotal: toNumber(promo.minSubtotal),
+    maxDiscount:
+      promo.maxDiscount === null ? null : toNumber(promo.maxDiscount),
     discount,
   };
 }
@@ -110,7 +113,7 @@ export async function updatePromo(id: string, input: UpdatePromoBody) {
     data: {
       code,
       description:
-        input.description === undefined ? undefined : input.description.trim() || null,
+        input.description === undefined ? undefined : input.description?.trim() || null,
       type: input.type,
       value: input.value,
       minSubtotal: input.minSubtotal,

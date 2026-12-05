@@ -20,10 +20,10 @@ datasource db {
 // Enums
 // ---------------------------------------------------------------------------
 
+// The admin panel is owner-only: ADMIN is the only role. Shoppers never
+// create accounts — orders and appointments are always placed as guests.
 enum Role {
   ADMIN
-  STAFF
-  CUSTOMER
 }
 
 enum ProductStatus {
@@ -80,7 +80,7 @@ enum MessageStatus {
 }
 
 // ---------------------------------------------------------------------------
-// Users & addresses
+// Admin users (owner only)
 // ---------------------------------------------------------------------------
 
 model User {
@@ -91,43 +91,16 @@ model User {
   passwordHash    String
   phone           String?
   avatarUrl       String?
-  role            Role      @default(CUSTOMER)
+  role            Role      @default(ADMIN)
   isActive        Boolean   @default(true)
   emailVerifiedAt DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  addresses     Address[]
-  orders        Order[]
-  reviews       Review[]
-  appointments  Appointment[]
   statusChanges OrderStatusHistory[] @relation("StatusChangedBy")
 
-  @@index([role])
   @@index([isActive])
   @@map("users")
-}
-
-model Address {
-  id           String   @id @default(cuid())
-  userId       String
-  label        String?
-  fullName     String
-  phone        String
-  addressLine1 String
-  addressLine2 String?
-  city         String
-  state        String?
-  zip          String
-  country      String   @default("United States")
-  isDefault    Boolean  @default(false)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@map("addresses")
 }
 
 // ---------------------------------------------------------------------------
@@ -135,15 +108,16 @@ model Address {
 // ---------------------------------------------------------------------------
 
 model Category {
-  id          String   @id @default(cuid())
-  name        String   @unique
-  slug        String   @unique
-  description String?
-  imageUrl    String?
-  sortOrder   Int      @default(0)
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String   @id @default(cuid())
+  name          String   @unique
+  slug          String   @unique
+  description   String?
+  imageUrl      String?
+  imagePublicId String?
+  sortOrder     Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   products Product[]
 
@@ -191,6 +165,7 @@ model ProductImage {
   id        String   @id @default(cuid())
   productId String
   url       String
+  publicId  String?
   alt       String?
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
@@ -204,7 +179,6 @@ model ProductImage {
 model Review {
   id        String       @id @default(cuid())
   productId String
-  userId    String?
   name      String
   rating    Int
   comment   String
@@ -213,7 +187,6 @@ model Review {
   updatedAt DateTime     @updatedAt
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([productId, status])
   @@map("reviews")
@@ -226,7 +199,10 @@ model Review {
 model Order {
   id                String        @id @default(cuid())
   orderNumber       String        @unique
-  userId            String?
+  // Guest customer contact details captured at checkout.
+  customerName      String
+  customerEmail     String
+  customerPhone     String
   status            OrderStatus   @default(PENDING)
   paymentStatus     PaymentStatus @default(PENDING)
   paymentMethod     PaymentMethod
@@ -237,18 +213,18 @@ model Order {
   total             Decimal       @db.Decimal(10, 2)
   promoCode         String?
   promoCodeId       String?
+  // { address, city, zip?, country } — where the order is delivered.
   shippingAddress   Json
   estimatedDelivery String?
   notes             String?
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
-  user          User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
   promo         PromoCode?           @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
   items         OrderItem[]
   statusHistory OrderStatusHistory[]
 
-  @@index([userId])
+  @@index([customerEmail])
   @@index([status])
   @@index([paymentStatus])
   @@index([createdAt])
@@ -338,19 +314,21 @@ model Service {
 }
 
 model Doctor {
-  id          String   @id @default(cuid())
-  name        String
-  slug        String   @unique
-  title       String
-  specialties String[]
-  credentials String
-  bio         String
-  photoUrl    String?
-  isActive    Boolean  @default(true)
-  isBookable  Boolean  @default(true)
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String   @id @default(cuid())
+  name          String
+  slug          String   @unique
+  title         String
+  specialties   String[]
+  credentials   String
+  bio           String
+  photoUrl      String?
+  // Cloudinary public id of the photo, so it can be deleted when replaced.
+  photoPublicId String?
+  isActive      Boolean  @default(true)
+  isBookable    Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   appointments Appointment[]
 
@@ -360,7 +338,6 @@ model Doctor {
 model Appointment {
   id        String            @id @default(cuid())
   reference String            @unique
-  userId    String?
   serviceId String
   doctorId  String?
   fullName  String
@@ -374,7 +351,6 @@ model Appointment {
   createdAt DateTime          @default(now())
   updatedAt DateTime          @updatedAt
 
-  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
   service Service @relation(fields: [serviceId], references: [id], onDelete: Restrict)
   doctor  Doctor? @relation(fields: [doctorId], references: [id], onDelete: SetNull)
 

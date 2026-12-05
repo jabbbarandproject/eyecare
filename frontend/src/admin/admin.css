@@ -1,0 +1,159 @@
+/*
+ * Admin design system (Tailwind CSS v4).
+ *
+ * The storefront is styled with CSS Modules and the global `legacy` layer.
+ * Admin styles deliberately skip Tailwind's preflight and instead scope a small
+ * reset to `.admin-root` so the storefront is untouched. Portaled elements
+ * (dialogs, selects) opt in to `box-border` themselves.
+ */
+@layer legacy, theme, base, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+
+  --color-ink-950: #041a22;
+  --color-ink-900: #0a2f3c;
+  --color-ink-800: #0f3d4b;
+  --color-ink-700: #16505f;
+  --color-ink-600: #1f6675;
+  --color-ink-500: #2c7c8b;
+  --color-ink-400: #4d8f9c;
+  --color-ink-300: #7aabb4;
+
+  --color-mist-50: #f5faf9;
+  --color-mist-100: #eaf4f2;
+  --color-mist-200: #dcefec;
+  --color-mist-300: #bfe0dc;
+  --color-mist-400: #7fc2bc;
+
+  --color-sand-50: #faf7f2;
+  --color-sand-100: #f4eee5;
+  --color-sand-200: #e9dfd0;
+  --color-sand-300: #d8c8b2;
+
+  --color-amber-400: #f0bb6e;
+  --color-amber-500: #e8a64c;
+  --color-amber-600: #d38f31;
+  --color-amber-700: #b5761f;
+
+  --color-clay-500: #d97757;
+
+  --shadow-panel: 0 1px 2px rgb(10 47 60 / 0.04), 0 12px 32px -16px rgb(10 47 60 / 0.22);
+  --shadow-lift: 0 24px 48px -24px rgb(4 26 34 / 0.35);
+}
+
+@layer base {
+  .admin-root {
+    font-family: var(--font-sans);
+    background-color: var(--color-sand-50);
+    color: var(--color-ink-900);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    min-height: 100vh;
+  }
+
+  .admin-root *,
+  .admin-root *::before,
+  .admin-root *::after {
+    box-sizing: border-box;
+    border: 0 solid var(--color-sand-200);
+  }
+
+  .admin-root h1,
+  .admin-root h2,
+  .admin-root h3,
+  .admin-root h4,
+  .admin-root h5,
+  .admin-root h6 {
+    margin: 0;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    letter-spacing: normal;
+    color: inherit;
+  }
+
+  .admin-root p,
+  .admin-root figure,
+  .admin-root blockquote {
+    margin: 0;
+  }
+
+  .admin-root ul,
+  .admin-root ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .admin-root a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .admin-root button,
+  .admin-root input,
+  .admin-root select,
+  .admin-root textarea {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    background: transparent;
+  }
+
+  .admin-root button {
+    cursor: pointer;
+  }
+
+  .admin-root img,
+  .admin-root svg {
+    display: block;
+    max-width: 100%;
+  }
+
+  .admin-root table {
+    border-collapse: collapse;
+    border-spacing: 0;
+  }
+
+  .admin-root [hidden] {
+    display: none !important;
+  }
+
+  .admin-root ::selection {
+    background: var(--color-amber-400);
+    color: var(--color-ink-950);
+  }
+}
+
+@layer components {
+  .admin-root ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  .admin-root ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .admin-root ::-webkit-scrollbar-thumb {
+    background: var(--color-sand-300);
+    border: 3px solid var(--color-sand-50);
+    border-radius: 999px;
+  }
+
+  .admin-root ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-mist-400);
+  }
+
+  .admin-grid-backdrop {
+    background-image:
+      radial-gradient(circle at 15% 20%, rgb(127 194 188 / 0.18), transparent 45%),
+      radial-gradient(circle at 85% 0%, rgb(232 166 76 / 0.16), transparent 40%);
+  }
+}

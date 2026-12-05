@@ -11,7 +11,7 @@ import type {
 
 export const create = asyncHandler(async (req: Request, res: Response) => {
   const body = req.validated?.body as CreateAppointmentBody;
-  const appointment = await appointmentService.createAppointment(body, req.user?.id);
+  const appointment = await appointmentService.createAppointment(body);
   return sendCreated(res, appointment);
 });
 

@@ -1,97 +1,179 @@
-.pageHero {
-  background: linear-gradient(135deg, var(--color-teal-100), var(--color-cream-100));
-  padding: var(--sp-8) 0 var(--sp-6);
-  text-align: center;
-}
-
-.pageHero h1 {
-  font-size: var(--fs-2xl);
-  margin-bottom: var(--sp-2);
-}
-
-.pageHero p {
-  color: var(--text-secondary);
-  max-width: 520px;
-  margin: 0 auto;
-}
-
 .layout {
   display: grid;
-  grid-template-columns: 1fr 320px;
-  gap: var(--sp-7);
-  align-items: flex-start;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: start;
+  gap: clamp(1.5rem, 1rem + 2vw, 2.5rem);
 }
 
 .formCard {
-  padding: var(--sp-7);
+  padding: clamp(1.5rem, 1rem + 2vw, 2.75rem);
+}
+
+.errorBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-5);
+  padding: var(--sp-4);
+  border-radius: var(--radius-md);
+  background: var(--color-rose-100);
+  color: var(--color-error);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.errorBanner svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
 }
 
 .sidebar {
+  position: sticky;
+  top: calc(var(--header-height) + var(--sp-4));
   padding: var(--sp-6);
+  border: none;
   background: var(--color-navy-900);
   color: var(--text-inverse);
 }
 
 .sidebar h3 {
+  margin-bottom: var(--sp-5);
+  font-size: var(--fs-xl);
   color: var(--text-inverse);
-  font-size: var(--fs-md);
-  margin-bottom: var(--sp-4);
 }
 
 .sidebar ul {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
-  font-size: var(--fs-sm);
-  color: var(--color-teal-100);
+  gap: var(--sp-4);
 }
 
 .sidebar li {
   display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  color: rgba(220, 239, 236, 0.88);
+}
+
+.sideIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-amber-400);
+}
+
+.sideIcon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.sideLink {
+  display: inline-flex;
+  align-items: center;
   gap: var(--sp-2);
+  margin-top: var(--sp-6);
+  padding-top: var(--sp-5);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  width: 100%;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--color-amber-400);
+}
+
+.sideLink svg {
+  width: 16px;
+  height: 16px;
 }
 
 .successWrap {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: clamp(2rem, 1.5rem + 3vw, 3.5rem);
   text-align: center;
-  padding: var(--sp-9) var(--sp-6);
 }
 
 .successIcon {
-  font-size: 3.5rem;
-  display: block;
-  margin-bottom: var(--sp-4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: var(--sp-5);
+  border-radius: 50%;
+  background: rgba(63, 143, 95, 0.12);
+  color: var(--color-success);
+}
+
+.successIcon svg {
+  width: 36px;
+  height: 36px;
 }
 
 .successWrap h2 {
-  font-size: var(--fs-2xl);
   margin-bottom: var(--sp-3);
+  font-size: var(--fs-2xl);
 }
 
-.successWrap p {
+.successWrap > p {
+  max-width: 440px;
+  margin: 0 auto;
   color: var(--text-secondary);
-  margin-bottom: var(--sp-2);
 }
 
 .detailBox {
-  display: inline-block;
+  display: flex;
+  flex-direction: column;
+  margin: var(--sp-6) 0;
+  padding: var(--sp-2) var(--sp-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-cream-100);
   text-align: left;
-  background: var(--color-teal-100);
-  border-radius: var(--radius-md);
-  padding: var(--sp-5) var(--sp-6);
-  margin: var(--sp-5) 0;
 }
 
-.detailBox p {
-  margin: var(--sp-1) 0;
+.detailBox div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--border-subtle);
   font-size: var(--fs-sm);
 }
 
-.detailBox strong {
-  color: var(--color-navy-900);
+.detailBox div:last-child {
+  border-bottom: none;
 }
 
-@media (max-width: 900px) {
+.detailBox dt {
+  color: var(--text-secondary);
+}
+
+.detailBox dd {
+  font-weight: 700;
+  color: var(--color-navy-900);
+  text-align: right;
+}
+
+.successActions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+@media (max-width: 960px) {
   .layout {
     grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: static;
   }
 }

@@ -12,7 +12,6 @@ import type {
 const appointmentInclude = {
   service: { select: { id: true, name: true, slug: true, duration: true, priceFrom: true } },
   doctor: { select: { id: true, name: true, title: true } },
-  user: { select: { id: true, firstName: true, lastName: true, email: true } },
 } as const;
 
 const allowedTransitions: Record<string, string[]> = {
@@ -23,10 +22,7 @@ const allowedTransitions: Record<string, string[]> = {
   NO_SHOW: [],
 };
 
-export async function createAppointment(
-  input: CreateAppointmentBody,
-  userId?: string,
-) {
+export async function createAppointment(input: CreateAppointmentBody) {
   const service = await prisma.service.findUnique({
     where: { id: input.serviceId },
   });
@@ -47,7 +43,6 @@ export async function createAppointment(
   return prisma.appointment.create({
     data: {
       reference: generateAppointmentReference(),
-      userId: userId ?? null,
       serviceId: input.serviceId,
       doctorId: input.doctorId || null,
       fullName: input.fullName.trim(),
@@ -76,7 +71,9 @@ export async function trackAppointment(reference: string, email: string) {
     throw ApiError.notFound("Appointment not found");
   }
 
-  return appointment;
+  // `notes` also collects the clinic's internal status-change notes: never public.
+  const { notes: _internalNotes, ...publicAppointment } = appointment;
+  return publicAppointment;
 }
 
 export async function listAdminAppointments(query: AdminAppointmentQuery) {
@@ -101,7 +98,7 @@ export async function listAdminAppointments(query: AdminAppointmentQuery) {
     };
   }
 
-  const [items, total] = await prisma.$transaction([
+  const [items, total] = await Promise.all([
     prisma.appointment.findMany({
       where,
       orderBy: [{ date: "asc" }, { time: "asc" }],

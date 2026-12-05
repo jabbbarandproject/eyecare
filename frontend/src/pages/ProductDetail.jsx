@@ -1,13 +1,31 @@
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { getProductById, getRelatedProducts } from "../data/products";
+import {
+  LuChevronRight,
+  LuCircleCheck,
+  LuCircleX,
+  LuMinus,
+  LuPlus,
+  LuRotateCcw,
+  LuShieldCheck,
+  LuShoppingBag,
+  LuTruck,
+  LuZap,
+} from "react-icons/lu";
+import { productsApi } from "../api/products.api";
+import { getErrorMessage } from "../api/axiosClient";
+import { normalizeProduct } from "../lib/adapters";
 import { useCartStore } from "../store/useCartStore";
 import StarRating from "../components/StarRating";
 import ProductCard from "../components/ProductCard";
 import { formatPrice } from "../utils/format";
+import { IMAGE_SIZES, imageUrl } from "../lib/image";
+import { SITE_IMAGES } from "../lib/siteImages";
 import styles from "./ProductDetail.module.css";
 import NotFound from "./NotFound";
+
+const FALLBACK_IMAGE = SITE_IMAGES.productPlaceholder;
 
 // Deterministic mock reviews generated from the product's rating/reviewCount
 // so every product shows a believable (if synthetic) review set.
@@ -20,36 +38,139 @@ function buildMockReviews(product) {
     "Comfortable for all-day wear. Would buy another pair.",
     "Good value. Lens quality is solid and the case included is a nice touch.",
   ];
-  return names.slice(0, 3).map((name, i) => ({
-    id: `${product.id}-rev-${i}`,
+  return names.slice(0, 3).map((name, index) => ({
+    id: `${product.id}-rev-${index}`,
     name,
-    rating: Math.max(3, Math.round(product.rating) - (i === 2 ? 1 : 0)),
-    comment: comments[(i + product.id.length) % comments.length],
-    date: new Date(Date.now() - (i + 1) * 9 * 86400000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+    rating: Math.max(3, Math.round(product.rating) - (index === 2 ? 1 : 0)),
+    comment: comments[(index + product.id.length) % comments.length],
+    date: new Date(Date.now() - (index + 1) * 9 * 86400000).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }),
   }));
 }
 
 export default function ProductDetail() {
   const { productId } = useParams();
   const navigate = useNavigate();
-  const product = getProductById(productId);
   const addItem = useCartStore((s) => s.addItem);
+
+  const [product, setProduct] = useState(null);
+  const [related, setRelated] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [activeImage, setActiveImage] = useState(0);
   const [qty, setQty] = useState(1);
 
-  const related = useMemo(() => getRelatedProducts(product), [product]);
-  const reviews = useMemo(() => (product ? buildMockReviews(product) : []), [product]);
+  useEffect(() => {
+    let active = true;
 
-  if (!product) {
-    return <NotFound />;
+    async function loadProduct() {
+      setLoading(true);
+      setError(null);
+
+      try {
+        const rawProduct = await productsApi.get(productId);
+        const normalized = normalizeProduct(rawProduct);
+
+        if (!active) return;
+        setProduct(normalized);
+        setActiveImage(0);
+        setQty(1);
+
+        const relatedResult = await productsApi.list({
+          category: normalized.categorySlug || normalized.category,
+          limit: 5,
+        });
+
+        if (!active) return;
+        setRelated(
+          relatedResult.items
+            .map(normalizeProduct)
+            .filter((item) => item.id !== normalized.id)
+            .slice(0, 4)
+        );
+      } catch (loadError) {
+        if (active) setError(loadError);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    loadProduct();
+
+    return () => {
+      active = false;
+    };
+  }, [productId]);
+
+  const reviews = useMemo(
+    () => (product ? buildMockReviews(product) : []),
+    [product]
+  );
+
+  if (loading) {
+    return (
+      <div className="page section">
+        <div className="container">
+          <div className={styles.layout} aria-busy="true">
+            <div className={`skeleton ${styles.mainImage}`} />
+            <div className={styles.info}>
+              <div className="skeleton" style={{ width: "30%", height: 12 }} />
+              <div className="skeleton" style={{ width: "75%", height: 36, marginTop: 16 }} />
+              <div className="skeleton" style={{ width: "25%", height: 28, marginTop: 24 }} />
+              <div className="skeleton" style={{ width: "100%", height: 96, marginTop: 24 }} />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   }
 
+  if (error || !product) {
+    if (error?.status === 404 || !product) return <NotFound />;
+
+    return (
+      <div className="page section">
+        <div className="container">
+          <div className="card" style={{ padding: "var(--sp-8)", textAlign: "center" }}>
+            <h2>We couldn't load this product</h2>
+            <p style={{ color: "var(--text-secondary)", marginTop: "var(--sp-2)" }}>
+              {getErrorMessage(error)}
+            </p>
+            <button
+              type="button"
+              className="btn btn-outline"
+              style={{ marginTop: "var(--sp-4)" }}
+              onClick={() => window.location.reload()}
+            >
+              Try Again
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const images = product.images.length > 0 ? product.images : [FALLBACK_IMAGE];
+  const outOfStock = product.inStock === false;
+  const maxQty = Number.isFinite(product.stock) && product.stock > 0 ? product.stock : Infinity;
+
   function handleAddToCart() {
+    if (outOfStock) {
+      toast.error("This product is currently out of stock");
+      return;
+    }
     addItem(product, qty);
     toast.success(`${qty} × ${product.name} added to cart`);
   }
 
   function handleBuyNow() {
+    if (outOfStock) {
+      toast.error("This product is currently out of stock");
+      return;
+    }
     addItem(product, qty);
     navigate("/cart");
   }
@@ -57,25 +178,34 @@ export default function ProductDetail() {
   return (
     <div className="page section">
       <div className="container">
-        <p className={styles.breadcrumb}>
-          <Link to="/shop">Shop</Link> / <Link to={`/shop?category=${encodeURIComponent(product.category)}`}>{product.category}</Link> / {product.name}
-        </p>
+        <nav className={styles.breadcrumb} aria-label="Breadcrumb">
+          <Link to="/shop">Shop</Link>
+          <LuChevronRight aria-hidden="true" />
+          <Link to={`/shop?category=${encodeURIComponent(product.categorySlug || product.category)}`}>
+            {product.category}
+          </Link>
+          <LuChevronRight aria-hidden="true" />
+          <span aria-current="page">{product.name}</span>
+        </nav>
 
         <div className={styles.layout}>
           <div className={styles.gallery}>
             <div className={styles.mainImage}>
-              <img src={product.images[activeImage]} alt={`${product.name} — view ${activeImage + 1}`} />
+              <img
+                src={imageUrl(images[activeImage] ?? images[0], IMAGE_SIZES.detail)}
+                alt={`${product.name} — view ${activeImage + 1}`}
+              />
             </div>
             <div className={styles.thumbRow}>
-              {product.images.map((img, i) => (
+              {images.map((image, index) => (
                 <button
-                  key={img}
+                  key={image}
                   type="button"
-                  className={`${styles.thumb} ${i === activeImage ? styles.active : ""}`}
-                  onClick={() => setActiveImage(i)}
-                  aria-label={`View image ${i + 1}`}
+                  className={`${styles.thumb} ${index === activeImage ? styles.active : ""}`}
+                  onClick={() => setActiveImage(index)}
+                  aria-label={`View image ${index + 1}`}
                 >
-                  <img src={img} alt="" />
+                  <img src={imageUrl(image, IMAGE_SIZES.detailThumb)} alt="" />
                 </button>
               ))}
             </div>
@@ -86,9 +216,16 @@ export default function ProductDetail() {
             <h1 className={styles.name}>{product.name}</h1>
             <div className={styles.ratingRow}>
               <StarRating rating={product.rating} />
-              <span>{product.rating.toFixed(1)} ({product.reviewCount} reviews)</span>
+              <span>
+                {product.rating.toFixed(1)} ({product.reviewCount} reviews)
+              </span>
             </div>
-            <p className={styles.price}>{formatPrice(product.price)}</p>
+            <p className={styles.price}>
+              {formatPrice(product.price)}
+              {product.compareAtPrice > product.price ? (
+                <s className={styles.compareAt}>{formatPrice(product.compareAtPrice)}</s>
+              ) : null}
+            </p>
             <p className={styles.description}>{product.description}</p>
 
             <div className={styles.specGrid}>
@@ -110,57 +247,93 @@ export default function ProductDetail() {
               </div>
             </div>
 
+            <p className={`${styles.stock} ${outOfStock ? styles.stockOut : ""}`}>
+              {outOfStock ? <LuCircleX aria-hidden="true" /> : <LuCircleCheck aria-hidden="true" />}
+              {outOfStock ? "Out of stock" : `In stock — ${product.stock} available`}
+            </p>
+
             <div className={styles.purchaseRow}>
               <div className={styles.qtyControl}>
-                <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity">−</button>
-                <span>{qty}</span>
-                <button type="button" onClick={() => setQty((q) => q + 1)} aria-label="Increase quantity">+</button>
+                <button
+                  type="button"
+                  onClick={() => setQty((current) => Math.max(1, current - 1))}
+                  aria-label="Decrease quantity"
+                  disabled={qty <= 1}
+                >
+                  <LuMinus aria-hidden="true" />
+                </button>
+                <span aria-live="polite">{qty}</span>
+                <button
+                  type="button"
+                  onClick={() => setQty((current) => Math.min(current + 1, maxQty))}
+                  aria-label="Increase quantity"
+                  disabled={qty >= maxQty}
+                >
+                  <LuPlus aria-hidden="true" />
+                </button>
               </div>
               <div className={styles.actionBtns}>
-                <button type="button" className="btn btn-outline" onClick={handleAddToCart}>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={handleAddToCart}
+                  disabled={outOfStock}
+                >
+                  <LuShoppingBag aria-hidden="true" />
                   Add to Cart
                 </button>
-                <button type="button" className="btn btn-accent" onClick={handleBuyNow}>
+                <button
+                  type="button"
+                  className="btn btn-accent"
+                  onClick={handleBuyNow}
+                  disabled={outOfStock}
+                >
+                  <LuZap aria-hidden="true" />
                   Buy Now
                 </button>
               </div>
             </div>
+
+            <ul className={styles.perks}>
+              <li><LuTruck aria-hidden="true" /> Free delivery on qualifying orders</li>
+              <li><LuShieldCheck aria-hidden="true" /> 2-year frame warranty</li>
+              <li><LuRotateCcw aria-hidden="true" /> 30-day easy returns</li>
+            </ul>
           </div>
         </div>
 
         {related.length > 0 && (
           <div className={styles.relatedSection}>
-            <div className="section-head" style={{ textAlign: "left", margin: "0 0 var(--sp-5)" }}>
-              <h2 style={{ fontSize: "var(--fs-xl)" }}>You might also like</h2>
-            </div>
+            <h2 className={styles.subheading}>You might also like</h2>
             <div className={styles.relatedGrid}>
-              {related.map((p) => <ProductCard key={p.id} product={p} />)}
+              {related.map((item) => (
+                <ProductCard key={item.id} product={item} />
+              ))}
             </div>
           </div>
         )}
 
         <div className={styles.reviewsSection}>
-          <div className="section-head" style={{ textAlign: "left", margin: "0 0 var(--sp-5)" }}>
-            <h2 style={{ fontSize: "var(--fs-xl)" }}>Customer Reviews</h2>
-          </div>
+          <h2 className={styles.subheading}>Customer Reviews</h2>
           <div className={styles.reviewSummary}>
             <span className={styles.reviewScore}>{product.rating.toFixed(1)}</span>
             <div>
               <StarRating rating={product.rating} size="lg" />
-              <p style={{ fontSize: "var(--fs-sm)", color: "var(--text-secondary)" }}>
-                Based on {product.reviewCount} reviews
-              </p>
+              <p className={styles.reviewBasis}>Based on {product.reviewCount} reviews</p>
             </div>
           </div>
           <div className={styles.reviewList}>
-            {reviews.map((r) => (
-              <div key={r.id} className={`card ${styles.reviewCard}`}>
+            {reviews.map((review) => (
+              <div key={review.id} className={`card ${styles.reviewCard}`}>
                 <div className={styles.reviewHead}>
-                  <span className={styles.reviewAuthor}>{r.name}</span>
-                  <span className={styles.reviewDate}>{r.date}</span>
+                  <span className={styles.reviewAvatar} aria-hidden="true">{review.name.charAt(0)}</span>
+                  <span className={styles.reviewMeta}>
+                    <span className={styles.reviewAuthor}>{review.name}</span>
+                    <span className={styles.reviewDate}>{review.date}</span>
+                  </span>
+                  <StarRating rating={review.rating} size="sm" />
                 </div>
-                <StarRating rating={r.rating} size="sm" />
-                <p className={styles.reviewText}>{r.comment}</p>
+                <p className={styles.reviewText}>{review.comment}</p>
               </div>
             ))}
           </div>

@@ -1,22 +1,25 @@
+import { LuStar } from "react-icons/lu";
 import styles from "./StarRating.module.css";
 
-/** Simple 5-star display rating (non-interactive), rounded to nearest half. */
+/** Five-star display rating (non-interactive), rounded to the nearest half. */
 export default function StarRating({ rating = 0, size = "md" }) {
-  const stars = [];
-  for (let i = 1; i <= 5; i++) {
-    const diff = rating - i + 1;
-    let symbol = "☆";
-    if (diff >= 1) symbol = "★";
-    else if (diff >= 0.5) symbol = "★";
-    stars.push(
-      <span key={i} className={diff >= 0.5 ? styles.filled : styles.empty}>
-        {symbol}
-      </span>
-    );
-  }
+  const value = Math.round(Number(rating || 0) * 2) / 2;
+
   return (
-    <span className={`${styles.stars} ${styles[size]}`} aria-label={`Rated ${rating} out of 5`}>
-      {stars}
+    <span className={`${styles.stars} ${styles[size]}`} role="img" aria-label={`Rated ${value} out of 5`}>
+      {Array.from({ length: 5 }, (_, index) => {
+        const fill = Math.max(0, Math.min(1, value - index));
+        return (
+          <span key={index} className={styles.star} aria-hidden="true">
+            <LuStar className={styles.empty} />
+            {fill > 0 ? (
+              <span className={styles.fill} style={{ width: `${fill * 100}%` }}>
+                <LuStar className={styles.filled} />
+              </span>
+            ) : null}
+          </span>
+        );
+      })}
     </span>
   );
 }

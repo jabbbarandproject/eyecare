@@ -5,13 +5,22 @@ export const orderItemSchema = z.object({
   qty: z.coerce.number().int().positive().max(99),
 });
 
+/**
+ * Guest checkout details. Shoppers never create accounts, so this is all we
+ * know about the customer: who they are, how to reach them, and where to deliver.
+ */
 export const shippingAddressSchema = z.object({
   fullName: z.string().trim().min(1, "Full name is required").max(120),
   email: z.string().trim().email("Enter a valid email address").max(255),
-  phone: z.string().trim().min(1, "Phone is required").max(30),
+  phone: z
+    .string()
+    .trim()
+    .min(1, "Phone is required")
+    .max(30)
+    .refine((value) => value.replace(/\D/g, "").length >= 7, "Enter a valid phone number"),
   address: z.string().trim().min(1, "Address is required").max(300),
   city: z.string().trim().min(1, "City is required").max(120),
-  zip: z.string().trim().min(1, "ZIP / postal code is required").max(20),
+  zip: z.string().trim().max(20).optional(),
   country: z.string().trim().min(1).max(120).default("United States"),
 });
 
@@ -24,11 +33,6 @@ export const createOrderSchema = z.object({
     .default("COD"),
   promoCode: z.string().trim().max(50).optional(),
   notes: z.string().trim().max(1000).optional(),
-});
-
-export const myOrdersQuerySchema = z.object({
-  page: z.coerce.number().int().positive().optional(),
-  limit: z.coerce.number().int().positive().max(100).optional(),
 });
 
 export const trackOrderQuerySchema = z.object({
@@ -65,7 +69,6 @@ export const updatePaymentStatusSchema = z.object({
 });
 
 export type CreateOrderBody = z.infer<typeof createOrderSchema>;
-export type MyOrdersQuery = z.infer<typeof myOrdersQuerySchema>;
 export type AdminOrderQuery = z.infer<typeof adminOrderQuerySchema>;
 export type UpdateOrderStatusBody = z.infer<typeof updateOrderStatusSchema>;
 export type UpdatePaymentStatusBody = z.infer<typeof updatePaymentStatusSchema>;

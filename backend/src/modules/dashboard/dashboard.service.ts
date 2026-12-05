@@ -41,7 +41,10 @@ export async function getDashboardStats() {
       _sum: { total: true },
       where: { status: { notIn: ["CANCELLED", "REFUNDED"] } },
     }),
-    prisma.user.count({ where: { role: "CUSTOMER" } }),
+    // Shoppers are guests, so "customers" = distinct emails that have ordered.
+    prisma.$queryRaw<{ count: number }[]>`
+      SELECT COUNT(DISTINCT "customerEmail")::int AS count FROM orders
+    `,
     prisma.product.count({ where: { status: "ACTIVE" } }),
     prisma.$queryRaw<{ count: number }[]>`
       SELECT COUNT(*)::int AS count
@@ -68,7 +71,8 @@ export async function getDashboardStats() {
         paymentStatus: true,
         total: true,
         createdAt: true,
-        user: { select: { firstName: true, lastName: true, email: true } },
+        customerName: true,
+        customerEmail: true,
       },
     }),
     prisma.appointment.findMany({
@@ -117,7 +121,7 @@ export async function getDashboardStats() {
       totalSales: Number(salesRevenue._sum.total ?? 0),
     },
     orders: { total: totalOrders, pending: pendingOrders },
-    customers: totalCustomers,
+    customers: totalCustomers[0]?.count ?? 0,
     products: { active: activeProducts, lowStock: lowStockProducts },
     appointments: {
       today: appointmentsToday,

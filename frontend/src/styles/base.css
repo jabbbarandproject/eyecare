@@ -1,5 +1,12 @@
 @import "./tokens.css";
 
+/*
+ * Storefront base styles live in the `legacy` cascade layer so that the admin
+ * panel's Tailwind utilities (theme/base/components/utilities layers) can
+ * override them inside `.admin-root` without specificity hacks.
+ */
+@layer legacy {
+
 * {
   margin: 0;
   padding: 0;
@@ -15,7 +22,7 @@ body {
   background: var(--bg-page);
   color: var(--text-primary);
   font-size: var(--fs-base);
-  line-height: 1.6;
+  line-height: var(--lh-body);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -23,9 +30,29 @@ body {
 h1, h2, h3, h4 {
   font-family: var(--font-display);
   font-weight: 600;
-  line-height: 1.15;
+  line-height: var(--lh-tight);
   color: var(--color-navy-900);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+h4 {
+  line-height: var(--lh-snug);
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-amber-500);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* react-icons render inline SVGs: keep them aligned with text. */
+svg {
+  flex-shrink: 0;
 }
 
 a {
@@ -60,9 +87,10 @@ input, select, textarea {
 
 /* ---- Layout helpers ---- */
 .container {
-  max-width: var(--container-max);
+  width: 100%;
+  max-width: calc(var(--container-max) + 2 * var(--gutter));
   margin: 0 auto;
-  padding: 0 var(--sp-5);
+  padding: 0 var(--gutter);
 }
 
 .page {
@@ -76,13 +104,13 @@ input, select, textarea {
 }
 
 .section {
-  padding: var(--sp-10) 0;
+  padding: var(--section-y) 0;
 }
 
 .section-head {
   text-align: center;
-  max-width: 640px;
-  margin: 0 auto var(--sp-8);
+  max-width: 680px;
+  margin: 0 auto clamp(2rem, 1.5rem + 2vw, 3.5rem);
 }
 
 .eyebrow {
@@ -94,7 +122,7 @@ input, select, textarea {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-amber-600);
-  margin-bottom: var(--sp-3);
+  margin-bottom: var(--sp-4);
 }
 
 .eyebrow::before {
@@ -106,14 +134,92 @@ input, select, textarea {
   display: inline-block;
 }
 
+.section-head h1,
 .section-head h2 {
   font-size: var(--fs-2xl);
-  margin-bottom: var(--sp-3);
+  margin-bottom: var(--sp-4);
 }
 
 .section-head p {
   color: var(--text-secondary);
   font-size: var(--fs-md);
+  line-height: var(--lh-body);
+}
+
+/* ---- Page hero (inner pages) ---- */
+.page-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 120% at 85% 0%, rgba(42, 140, 135, 0.35), transparent 60%),
+    linear-gradient(135deg, var(--color-navy-900), var(--color-navy-800));
+  color: var(--text-inverse);
+  padding: clamp(3rem, 2rem + 4vw, 5rem) 0 clamp(2.5rem, 1.75rem + 3vw, 4rem);
+}
+
+.page-hero .eyebrow {
+  color: var(--color-amber-400);
+}
+
+.page-hero h1 {
+  color: var(--text-inverse);
+  font-size: var(--fs-3xl);
+  max-width: 760px;
+  margin-bottom: var(--sp-4);
+}
+
+.page-hero p {
+  color: rgba(220, 239, 236, 0.88);
+  font-size: var(--fs-md);
+  max-width: 600px;
+}
+
+.page-hero--center {
+  text-align: center;
+}
+
+.page-hero--center h1,
+.page-hero--center p {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ---- Simple page header (cart, checkout, track) ---- */
+.page-header {
+  margin-bottom: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+}
+
+.page-header h1 {
+  font-size: var(--fs-3xl);
+}
+
+.page-header p {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-md);
+  color: var(--text-secondary);
+}
+
+/* ---- Icon chip (round icon tile used by cards and lists) ---- */
+.icon-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--color-teal-100);
+  color: var(--color-navy-700);
+  flex-shrink: 0;
+}
+
+.icon-chip svg {
+  width: 22px;
+  height: 22px;
+}
+
+.icon-chip--amber {
+  background: var(--color-amber-100);
+  color: var(--color-amber-600);
 }
 
 /* ---- Buttons ---- */
@@ -122,13 +228,22 @@ input, select, textarea {
   align-items: center;
   justify-content: center;
   gap: var(--sp-2);
-  padding: 0.8rem 1.6rem;
+  min-height: 48px;
+  padding: 0 1.5rem;
+  border: 1.5px solid transparent;
   border-radius: var(--radius-pill);
   font-weight: 700;
   font-size: var(--fs-sm);
+  line-height: 1;
   letter-spacing: 0.01em;
+  text-align: center;
   transition: transform var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast), color var(--transition-fast);
   white-space: nowrap;
+}
+
+.btn svg {
+  width: 1.15em;
+  height: 1.15em;
 }
 
 .btn:active {
@@ -186,8 +301,15 @@ input, select, textarea {
 }
 
 .btn-sm {
-  padding: 0.55rem 1.1rem;
+  min-height: 38px;
+  padding: 0 1rem;
   font-size: var(--fs-xs);
+}
+
+.btn-lg {
+  min-height: 54px;
+  padding: 0 1.9rem;
+  font-size: var(--fs-base);
 }
 
 .btn:disabled {
@@ -199,7 +321,8 @@ input, select, textarea {
 /* ---- Card ---- */
 .card {
   background: var(--bg-surface);
-  border-radius: var(--radius-md);
+  border: 1px solid rgba(10, 47, 60, 0.06);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   transition: box-shadow var(--transition-base), transform var(--transition-base);
 }
@@ -213,6 +336,7 @@ input, select, textarea {
   display: block;
   font-size: var(--fs-sm);
   font-weight: 600;
+  line-height: 1.4;
   margin-bottom: var(--sp-2);
   color: var(--color-navy-800);
 }
@@ -221,12 +345,30 @@ input, select, textarea {
 .field select,
 .field textarea {
   width: 100%;
+  min-height: 48px;
   padding: 0.75rem 1rem;
   border: 1.5px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--bg-surface);
   color: var(--text-primary);
+  font-size: var(--fs-base);
+  line-height: 1.4;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: var(--color-ink-300);
+}
+
+.field input:hover,
+.field select:hover,
+.field textarea:hover {
+  border-color: var(--color-ink-300);
+}
+
+.field textarea {
+  resize: vertical;
 }
 
 .field input:focus,
@@ -246,14 +388,14 @@ input, select, textarea {
 .field-error {
   color: var(--color-error);
   font-size: var(--fs-xs);
-  margin-top: var(--sp-1);
+  margin-top: var(--sp-2);
   font-weight: 600;
 }
 
 .field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--sp-4);
+  column-gap: var(--sp-4);
 }
 
 @media (max-width: 640px) {
@@ -298,3 +440,6 @@ input, select, textarea {
 }
 
 .text-center { text-align: center; }
+
+}
+

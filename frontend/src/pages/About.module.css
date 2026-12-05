@@ -1,26 +1,26 @@
 .hero {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--sp-8);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  padding: var(--sp-9) 0;
+  gap: clamp(2rem, 1rem + 4vw, 4.5rem);
 }
 
 .heroText h1 {
-  font-size: var(--fs-2xl);
-  margin-bottom: var(--sp-4);
+  margin-bottom: var(--sp-5);
+  font-size: var(--fs-3xl);
 }
 
 .heroText p {
-  color: var(--text-secondary);
-  line-height: 1.7;
   margin-bottom: var(--sp-4);
+  font-size: var(--fs-base);
+  line-height: 1.75;
+  color: var(--color-ink-700);
 }
 
 .heroImage {
-  border-radius: var(--radius-lg);
+  aspect-ratio: 4 / 5;
   overflow: hidden;
-  aspect-ratio: 4/3;
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-md);
 }
 
@@ -32,43 +32,53 @@
 
 .statsRow {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--sp-5);
-  margin-top: var(--sp-6);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: var(--sp-7);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .stat {
-  text-align: center;
+  padding: var(--sp-5) var(--sp-4) 0 0;
+}
+
+.stat + .stat {
+  padding-left: var(--sp-5);
+  border-left: 1px solid var(--border-subtle);
 }
 
 .statNum {
+  display: block;
   font-family: var(--font-display);
   font-size: var(--fs-2xl);
-  font-weight: 700;
+  font-weight: 600;
+  line-height: 1.1;
   color: var(--color-navy-900);
-  display: block;
 }
 
 .statLabel {
   font-size: var(--fs-xs);
-  color: var(--text-secondary);
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--text-secondary);
 }
 
 .doctorsGrid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--sp-5);
 }
 
 .doctorCard {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
 }
 
 .doctorPhoto {
-  aspect-ratio: 5/6;
+  aspect-ratio: 4 / 4.2;
   overflow: hidden;
+  background: var(--color-cream-200);
 }
 
 .doctorPhoto img {
@@ -78,55 +88,73 @@
 }
 
 .doctorBody {
-  padding: var(--sp-5);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--sp-6);
 }
 
 .doctorBody h3 {
-  font-size: var(--fs-md);
-  margin-bottom: 2px;
+  margin-bottom: var(--sp-1);
+  font-size: var(--fs-lg);
 }
 
 .doctorTitle {
+  margin-bottom: var(--sp-4);
   font-size: var(--fs-sm);
-  color: var(--color-amber-600);
   font-weight: 700;
-  margin-bottom: var(--sp-3);
+  color: var(--color-amber-600);
 }
 
 .specialtyTags {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
-  margin-bottom: var(--sp-3);
+  margin-bottom: var(--sp-4);
 }
 
 .specialtyTags span {
-  font-size: var(--fs-xs);
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius-pill);
   background: var(--color-teal-100);
   color: var(--color-navy-800);
-  padding: 0.25rem 0.7rem;
-  border-radius: var(--radius-pill);
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
 .credentials {
-  font-size: var(--fs-xs);
-  color: var(--text-secondary);
   margin-bottom: var(--sp-3);
-  line-height: 1.5;
+  font-size: var(--fs-xs);
+  line-height: 1.55;
+  color: var(--text-secondary);
 }
 
 .bio {
   font-size: var(--fs-sm);
-  color: var(--text-secondary);
-  line-height: 1.6;
+  line-height: var(--lh-body);
+  color: var(--color-ink-700);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .hero {
     grid-template-columns: 1fr;
   }
+
+  .heroImage {
+    aspect-ratio: 16 / 10;
+  }
+
+  .doctorsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
   .doctorsGrid {
     grid-template-columns: 1fr;
+  }
+
+  .stat + .stat {
+    padding-left: var(--sp-3);
   }
 }

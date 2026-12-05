@@ -21,6 +21,8 @@ export const adminProductQuerySchema = productQuerySchema.extend({
 
 export const productImageSchema = z.object({
   url: z.string().trim().url("Enter a valid image URL").max(500),
+  // Cloudinary public id returned by POST /admin/uploads/image (omit for external URLs).
+  publicId: z.string().trim().max(300).nullable().optional(),
   alt: z.string().trim().max(200).optional(),
   sortOrder: z.coerce.number().int().min(0).optional(),
 });
@@ -32,7 +34,8 @@ export const createProductSchema = z.object({
   description: z.string().trim().min(1, "Description is required").max(10000),
   categoryId: z.string().trim().min(1, "Category is required"),
   price: z.coerce.number().positive("Price must be greater than 0"),
-  compareAtPrice: z.coerce.number().positive().optional(),
+  // null clears an existing compare-at (sale) price.
+  compareAtPrice: z.coerce.number().positive().nullable().optional(),
   frameShape: z.string().trim().max(60).optional(),
   gender: z.string().trim().max(30).optional(),
   material: z.string().trim().max(120).optional(),

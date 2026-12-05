@@ -18,6 +18,18 @@ const envSchema = z.object({
   BCRYPT_ROUNDS: z.coerce.number().int().min(8).max(15).default(12),
 
   CLIENT_URL: z.string().default("http://localhost:5173"),
+
+  // Cloudinary (image uploads). Optional so the API still boots without them;
+  // upload endpoints answer 503 until all three credentials are set.
+  CLOUDINARY_CLOUD_NAME: z.string().trim().optional(),
+  CLOUDINARY_API_KEY: z.string().trim().optional(),
+  CLOUDINARY_API_SECRET: z.string().trim().optional(),
+  CLOUDINARY_FOLDER: z
+    .string()
+    .trim()
+    .min(1)
+    .default("lumen-eyecare")
+    .transform((folder) => folder.replace(/^\/+|\/+$/g, "")),
 });
 
 const parsed = envSchema.safeParse(process.env);

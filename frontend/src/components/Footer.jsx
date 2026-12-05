@@ -1,8 +1,28 @@
 import { Link } from "react-router-dom";
+import {
+  LuClock,
+  LuFacebook,
+  LuInstagram,
+  LuLinkedin,
+  LuMail,
+  LuMapPin,
+  LuPhone,
+} from "react-icons/lu";
 import Logo from "./Logo";
+import { telHref, useSettingsStore } from "../store/useSettingsStore";
 import styles from "./Footer.module.css";
 
+const SOCIAL = [
+  { key: "instagram", label: "Instagram", Icon: LuInstagram },
+  { key: "facebook", label: "Facebook", Icon: LuFacebook },
+  { key: "linkedin", label: "LinkedIn", Icon: LuLinkedin },
+];
+
 export default function Footer() {
+  const store = useSettingsStore((s) => s.settings.store);
+  const social = useSettingsStore((s) => s.settings.social);
+  const socialLinks = SOCIAL.filter(({ key }) => social?.[key]);
+
   return (
     <footer className={styles.footer}>
       <div className={`container ${styles.grid}`}>
@@ -11,11 +31,15 @@ export default function Footer() {
           <p className={styles.tagline}>
             Premium ophthalmology care and designer eyewear — clear vision, inside and out.
           </p>
-          <div className={styles.social}>
-            <a href="#" aria-label="Instagram">IG</a>
-            <a href="#" aria-label="Facebook">FB</a>
-            <a href="#" aria-label="LinkedIn">IN</a>
-          </div>
+          {socialLinks.length ? (
+            <div className={styles.social}>
+              {socialLinks.map(({ key, label, Icon }) => (
+                <a key={key} href={social[key]} target="_blank" rel="noreferrer" aria-label={label}>
+                  <Icon aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          ) : null}
         </div>
 
         <div className={styles.col}>
@@ -32,28 +56,34 @@ export default function Footer() {
           <h4>Shop</h4>
           <ul>
             <li><Link to="/shop">All Eyewear</Link></li>
-            <li><Link to="/shop?category=Prescription%20Glasses">Prescription Glasses</Link></li>
-            <li><Link to="/shop?category=Sunglasses">Sunglasses</Link></li>
-            <li><Link to="/shop?category=Contact%20Lenses">Contact Lenses</Link></li>
             <li><Link to="/cart">My Cart</Link></li>
+            <li><Link to="/track">Track Order / Appointment</Link></li>
           </ul>
         </div>
 
         <div className={styles.col}>
           <h4>Visit</h4>
           <ul className={styles.contactList}>
-            <li>128 Harbor View Avenue, Suite 300<br />Seacliff, CA 94920</li>
-            <li><a href="tel:+18885551234">(888) 555-1234</a></li>
-            <li><a href="mailto:hello@lumeneyecare.example">hello@lumeneyecare.example</a></li>
-            <li>Mon–Sat, 8am–6pm</li>
+            {store.address && (
+              <li><LuMapPin aria-hidden="true" /><span>{store.address}</span></li>
+            )}
+            {store.phone && (
+              <li><LuPhone aria-hidden="true" /><a href={telHref(store.phone)}>{store.phone}</a></li>
+            )}
+            {store.email && (
+              <li><LuMail aria-hidden="true" /><a href={`mailto:${store.email}`}>{store.email}</a></li>
+            )}
+            {store.hours && (
+              <li><LuClock aria-hidden="true" /><span>{store.hours}</span></li>
+            )}
           </ul>
         </div>
       </div>
 
       <div className={`container ${styles.bottomBar}`}>
-        <p>© {new Date().getFullYear()} Lumen Eye Care. All rights reserved.</p>
+        <p>© {new Date().getFullYear()} {store.name || "Lumen Eye Care"}. All rights reserved.</p>
         <p className={styles.fineprint}>
-          Demo site — mock data only. No real medical advice, appointments, or payments are processed.
+          Information on this site is not a substitute for a professional eye exam.
         </p>
       </div>
     </footer>

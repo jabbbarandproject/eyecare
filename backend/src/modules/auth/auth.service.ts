@@ -4,14 +4,6 @@ import { signAccessToken } from "../../utils/jwt.js";
 import { hashPassword, verifyPassword } from "../../utils/password.js";
 import type { Role } from "../../types/auth.js";
 
-export interface RegisterInput {
-  firstName: string;
-  lastName?: string;
-  email: string;
-  password: string;
-  phone?: string;
-}
-
 export interface LoginInput {
   email: string;
   password: string;
@@ -44,29 +36,6 @@ const publicUserSelect = {
 
 function issueToken(user: { id: string; role: string }) {
   return signAccessToken({ sub: user.id, role: user.role as Role });
-}
-
-export async function register(input: RegisterInput) {
-  const email = input.email.trim().toLowerCase();
-
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) {
-    throw ApiError.conflict("An account with this email already exists");
-  }
-
-  const user = await prisma.user.create({
-    data: {
-      firstName: input.firstName.trim(),
-      lastName: input.lastName?.trim() || null,
-      email,
-      passwordHash: await hashPassword(input.password),
-      phone: input.phone?.trim() || null,
-      role: "CUSTOMER",
-    },
-    select: publicUserSelect,
-  });
-
-  return { user, token: issueToken(user) };
 }
 
 export async function login(input: LoginInput) {

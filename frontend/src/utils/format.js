@@ -23,3 +23,11 @@ export function estimatedDeliveryRange(daysMin = 3, daysMax = 5) {
   const opts = { month: "short", day: "numeric" };
   return `${min.toLocaleDateString("en-US", opts)} – ${max.toLocaleDateString("en-US", opts)}`;
 }
+
+/** "14:30" -> "2:30 PM"; anything else is returned unchanged. */
+export function formatTime(value) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(String(value ?? ""));
+  if (!match) return value;
+  const hours = Number(match[1]);
+  return `${hours % 12 || 12}:${match[2]} ${hours < 12 ? "AM" : "PM"}`;
+}

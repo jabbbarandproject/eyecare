@@ -1,0 +1,11 @@
+export { adminDashboardApi } from "./dashboard.api";
+export { adminOrdersApi } from "./orders.api";
+export { adminAppointmentsApi } from "./appointments.api";
+export { adminProductsApi } from "./products.api";
+export { adminCategoriesApi } from "./categories.api";
+export { adminServicesApi } from "./services.api";
+export { adminDoctorsApi } from "./doctors.api";
+export { adminPromosApi } from "./promos.api";
+export { adminMessagesApi } from "./messages.api";
+export { adminSettingsApi } from "./settings.api";
+export { adminUploadsApi, uploadImage, deleteImage } from "./uploads.api";

@@ -7,7 +7,16 @@ export const createDoctorSchema = z.object({
   specialties: z.array(z.string().trim().min(1).max(120)).min(1, "Add at least one specialty"),
   credentials: z.string().trim().min(1, "Credentials are required").max(2000),
   bio: z.string().trim().min(1, "Bio is required").max(5000),
-  photoUrl: z.string().trim().url("Enter a valid photo URL").max(500).optional(),
+  // null or "" clears the photo.
+  photoUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((value) => value === "" || /^https?:\/\//i.test(value), "Enter a valid photo URL")
+    .nullable()
+    .optional(),
+  // Cloudinary public id returned by POST /admin/uploads/image (folder "doctors").
+  photoPublicId: z.string().trim().max(300).nullable().optional(),
   isActive: z.boolean().optional(),
   isBookable: z.boolean().optional(),
   sortOrder: z.coerce.number().int().min(0).optional(),

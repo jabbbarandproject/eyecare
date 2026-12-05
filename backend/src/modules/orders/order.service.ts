@@ -8,14 +8,12 @@ import { evaluatePromo } from "../promos/promo.service.js";
 import type {
   AdminOrderQuery,
   CreateOrderBody,
-  MyOrdersQuery,
   UpdateOrderStatusBody,
   UpdatePaymentStatusBody,
 } from "./order.validation.js";
 
 const orderInclude = {
   items: { orderBy: { createdAt: "asc" as const } },
-  user: { select: { id: true, firstName: true, lastName: true, email: true } },
   statusHistory: {
     orderBy: { createdAt: "desc" as const },
     include: {
@@ -63,7 +61,24 @@ async function getTaxPercent(): Promise<number> {
   return toNumber(value.percent ?? 0);
 }
 
-export async function createOrder(input: CreateOrderBody, userId?: string) {
+/** Payment methods the owner enabled in Admin → Settings (both on by default). */
+async function assertPaymentMethodEnabled(method: "CARD" | "COD") {
+  const setting = await prisma.setting.findUnique({ where: { key: "payment" } });
+  const value = (setting?.value ?? {}) as Record<string, unknown>;
+  const enabled = method === "CARD" ? value.cardEnabled !== false : value.codEnabled !== false;
+
+  if (!enabled) {
+    throw ApiError.badRequest(
+      method === "CARD"
+        ? "Card payments are not available right now. Please choose another payment method."
+        : "Cash on delivery is not available right now. Please choose another payment method.",
+    );
+  }
+}
+
+export async function createOrder(input: CreateOrderBody) {
+  await assertPaymentMethodEnabled(input.paymentMethod);
+
   // Merge duplicate line items so stock is checked against the real quantity.
   const quantityByProduct = new Map<string, number>();
   for (const item of input.items) {
@@ -145,7 +160,9 @@ export async function createOrder(input: CreateOrderBody, userId?: string) {
     return tx.order.create({
       data: {
         orderNumber: generateOrderNumber(),
-        userId: userId ?? null,
+        customerName: input.shippingAddress.fullName,
+        customerEmail: input.shippingAddress.email.toLowerCase(),
+        customerPhone: input.shippingAddress.phone,
         status: "PENDING",
         paymentStatus: "PENDING",
         paymentMethod: input.paymentMethod,
@@ -156,7 +173,12 @@ export async function createOrder(input: CreateOrderBody, userId?: string) {
         total,
         promoCode: promoResult?.promo.code ?? null,
         promoCodeId: promoResult?.promo.id ?? null,
-        shippingAddress: input.shippingAddress as Prisma.InputJsonValue,
+        shippingAddress: {
+          address: input.shippingAddress.address,
+          city: input.shippingAddress.city,
+          zip: input.shippingAddress.zip || null,
+          country: input.shippingAddress.country,
+        } satisfies Prisma.InputJsonValue,
         estimatedDelivery: estimatedDeliveryRange(),
         notes: input.notes?.trim() || null,
         items: {
@@ -180,33 +202,49 @@ export async function createOrder(input: CreateOrderBody, userId?: string) {
   return order;
 }
 
-export async function listMyOrders(userId: string, query: MyOrdersQuery) {
-  const { page, limit, skip, take } = getPagination(query);
-
-  const [items, total] = await prisma.$transaction([
-    prisma.order.findMany({
-      where: { userId },
-      orderBy: { createdAt: "desc" },
-      skip,
-      take,
-      include: orderInclude,
-    }),
-    prisma.order.count({ where: { userId } }),
-  ]);
-
-  return { items, meta: buildPaginationMeta(total, page, limit) };
-}
+/**
+ * What a guest sees when tracking an order. Excludes internal ids and who on
+ * the admin side changed each status.
+ */
+const publicOrderSelect = {
+  orderNumber: true,
+  status: true,
+  paymentStatus: true,
+  paymentMethod: true,
+  subtotal: true,
+  discount: true,
+  shipping: true,
+  tax: true,
+  total: true,
+  promoCode: true,
+  customerName: true,
+  customerEmail: true,
+  customerPhone: true,
+  shippingAddress: true,
+  estimatedDelivery: true,
+  notes: true,
+  createdAt: true,
+  updatedAt: true,
+  items: {
+    orderBy: { createdAt: "asc" as const },
+    select: { productId: true, name: true, image: true, colorway: true, price: true, qty: true },
+  },
+  statusHistory: {
+    orderBy: { createdAt: "desc" as const },
+    // Notes added with a status change are shown to the customer (e.g. a courier tracking number).
+    select: { status: true, note: true, createdAt: true },
+  },
+} as const;
 
 export async function trackOrder(orderNumber: string, email: string) {
   const order = await prisma.order.findUnique({
     where: { orderNumber: orderNumber.trim().toUpperCase() },
-    include: orderInclude,
+    select: publicOrderSelect,
   });
 
   if (!order) throw ApiError.notFound("Order not found");
 
-  const address = order.shippingAddress as { email?: string };
-  if ((address.email ?? "").toLowerCase() !== email.trim().toLowerCase()) {
+  if (order.customerEmail.toLowerCase() !== email.trim().toLowerCase()) {
     throw ApiError.notFound("Order not found");
   }
 
@@ -223,7 +261,9 @@ export async function listAdminOrders(query: AdminOrderQuery) {
   if (query.search) {
     where.OR = [
       { orderNumber: { contains: query.search, mode: "insensitive" } },
-      { user: { email: { contains: query.search, mode: "insensitive" } } },
+      { customerName: { contains: query.search, mode: "insensitive" } },
+      { customerEmail: { contains: query.search, mode: "insensitive" } },
+      { customerPhone: { contains: query.search } },
     ];
   }
 
@@ -234,7 +274,7 @@ export async function listAdminOrders(query: AdminOrderQuery) {
     };
   }
 
-  const [items, total] = await prisma.$transaction([
+  const [items, total] = await Promise.all([
     prisma.order.findMany({
       where,
       orderBy: { createdAt: "desc" },

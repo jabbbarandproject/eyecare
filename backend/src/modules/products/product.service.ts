@@ -4,6 +4,7 @@ import { ApiError } from "../../utils/ApiError.js";
 import { generateSku } from "../../utils/ids.js";
 import { buildPaginationMeta, getPagination } from "../../utils/pagination.js";
 import { createUniqueSlug } from "../../utils/slug.js";
+import { destroyImagesQuietly } from "../uploads/upload.service.js";
 import type {
   AdminProductQuery,
   CreateProductBody,
@@ -71,7 +72,7 @@ async function listProducts(query: ProductQuery, admin: boolean) {
   const where = buildWhere(query, admin);
   const orderBy = sortMap[query.sort ?? "popularity"];
 
-  const [items, total] = await prisma.$transaction([
+  const [items, total] = await Promise.all([
     prisma.product.findMany({
       where,
       orderBy,
@@ -104,6 +105,15 @@ export async function getProduct(identifier: string, admin = false) {
 
   if (!product) throw ApiError.notFound("Product not found");
   return product;
+}
+
+function toImageRows(images: NonNullable<CreateProductBody["images"]>) {
+  return images.map((image, index) => ({
+    url: image.url,
+    publicId: image.publicId?.trim() || null,
+    alt: image.alt?.trim() || null,
+    sortOrder: image.sortOrder ?? index,
+  }));
 }
 
 async function assertCategory(categoryId: string) {
@@ -144,11 +154,7 @@ export async function createProduct(input: CreateProductBody) {
       isFeatured: input.isFeatured ?? false,
       images: input.images?.length
         ? {
-            create: input.images.map((image, index) => ({
-              url: image.url,
-              alt: image.alt?.trim() || null,
-              sortOrder: image.sortOrder ?? index,
-            })),
+            create: toImageRows(input.images),
           }
         : undefined,
     },
@@ -157,7 +163,10 @@ export async function createProduct(input: CreateProductBody) {
 }
 
 export async function updateProduct(id: string, input: UpdateProductBody) {
-  const existing = await prisma.product.findUnique({ where: { id } });
+  const existing = await prisma.product.findUnique({
+    where: { id },
+    include: { images: { select: { publicId: true } } },
+  });
   if (!existing) throw ApiError.notFound("Product not found");
 
   if (input.categoryId) await assertCategory(input.categoryId);
@@ -174,7 +183,7 @@ export async function updateProduct(id: string, input: UpdateProductBody) {
     );
   }
 
-  return prisma.product.update({
+  const product = await prisma.product.update({
     where: { id },
     data: {
       sku: input.sku?.trim(),
@@ -203,22 +212,32 @@ export async function updateProduct(id: string, input: UpdateProductBody) {
       images: input.images
         ? {
             deleteMany: {},
-            create: input.images.map((image, index) => ({
-              url: image.url,
-              alt: image.alt?.trim() || null,
-              sortOrder: image.sortOrder ?? index,
-            })),
+            create: toImageRows(input.images),
           }
         : undefined,
     },
     include: productInclude,
   });
+
+  if (input.images) {
+    const kept = new Set(product.images.map((image) => image.publicId).filter(Boolean));
+    await destroyImagesQuietly(
+      existing.images
+        .map((image) => image.publicId)
+        .filter((publicId) => publicId && !kept.has(publicId)),
+    );
+  }
+
+  return product;
 }
 
 export async function deleteProduct(id: string) {
   const product = await prisma.product.findUnique({
     where: { id },
-    include: { _count: { select: { orderItems: true } } },
+    include: {
+      _count: { select: { orderItems: true } },
+      images: { select: { publicId: true } },
+    },
   });
 
   if (!product) throw ApiError.notFound("Product not found");
@@ -236,5 +255,7 @@ export async function deleteProduct(id: string) {
   }
 
   await prisma.product.delete({ where: { id } });
+  // Only real deletions remove the images; archived products keep theirs.
+  await destroyImagesQuietly(product.images.map((image) => image.publicId));
   return { message: "Product deleted successfully" };
 }

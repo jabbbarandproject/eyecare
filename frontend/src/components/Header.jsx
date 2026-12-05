@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
+import { LuMenu, LuSearch, LuShoppingBag, LuX } from "react-icons/lu";
 import Logo from "./Logo";
 import { useCartStore } from "../store/useCartStore";
 import styles from "./Header.module.css";
@@ -78,10 +79,10 @@ export default function Header() {
           <button
             type="button"
             className={styles.iconBtn}
-            aria-label="Toggle search"
+            aria-label={searchOpen ? "Close search" : "Search products"}
             onClick={() => setSearchOpen((v) => !v)}
           >
-            {searchOpen ? "✕" : "🔍"}
+            {searchOpen ? <LuX /> : <LuSearch />}
           </button>
 
           <button
@@ -90,7 +91,7 @@ export default function Header() {
             aria-label={`Cart, ${itemCount} items`}
             onClick={() => navigate("/cart")}
           >
-            <span aria-hidden="true">🛍️</span>
+            <LuShoppingBag aria-hidden="true" />
             {itemCount > 0 && <span className={styles.cartBadge}>{itemCount}</span>}
           </button>
 
@@ -101,9 +102,7 @@ export default function Header() {
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((v) => !v)}
           >
-            <span />
-            <span />
-            <span />
+            {menuOpen ? <LuX /> : <LuMenu />}
           </button>
         </div>
       </div>

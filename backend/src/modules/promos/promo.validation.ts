@@ -2,14 +2,15 @@ import { z } from "zod";
 
 export const createPromoSchema = z.object({
   code: z.string().trim().min(2, "Code is required").max(50),
-  description: z.string().trim().max(300).optional(),
+  description: z.string().trim().max(300).nullable().optional(),
   type: z.enum(["PERCENTAGE", "FIXED"]),
   value: z.coerce.number().positive("Value must be greater than 0"),
   minSubtotal: z.coerce.number().nonnegative().optional(),
-  maxDiscount: z.coerce.number().positive().optional(),
-  startsAt: z.string().trim().datetime({ offset: true }).optional(),
-  expiresAt: z.string().trim().datetime({ offset: true }).optional(),
-  usageLimit: z.coerce.number().int().positive().optional(),
+  // null clears these optional limits.
+  maxDiscount: z.coerce.number().positive().nullable().optional(),
+  startsAt: z.string().trim().datetime({ offset: true }).nullable().optional(),
+  expiresAt: z.string().trim().datetime({ offset: true }).nullable().optional(),
+  usageLimit: z.coerce.number().int().positive().nullable().optional(),
   isActive: z.boolean().optional(),
 });
 

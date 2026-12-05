@@ -1,9 +1,15 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import toast from "react-hot-toast";
+import { LuBanknote, LuCreditCard, LuLock, LuShieldCheck } from "react-icons/lu";
 import { useCartStore } from "../store/useCartStore";
+import { useSettingsStore } from "../store/useSettingsStore";
 import { useOrdersStore } from "../store/useOrdersStore";
-import { formatPrice, generateOrderId, estimatedDeliveryRange } from "../utils/format";
+import { ordersApi } from "../api/orders.api";
+import { getErrorMessage, getFieldErrors } from "../api/axiosClient";
+import { normalizeOrder } from "../lib/adapters";
+import { formatPrice } from "../utils/format";
+import { IMAGE_SIZES, imageUrl } from "../lib/image";
 import styles from "./Checkout.module.css";
 
 const initialForm = {
@@ -14,6 +20,7 @@ const initialForm = {
   city: "",
   zip: "",
   country: "United States",
+  notes: "",
   paymentMethod: "card",
   cardNumber: "",
   cardName: "",
@@ -26,7 +33,9 @@ export default function Checkout() {
   const getSubtotal = useCartStore((s) => s.getSubtotal);
   const getDiscount = useCartStore((s) => s.getDiscount);
   const getShipping = useCartStore((s) => s.getShipping);
+  const getTax = useCartStore((s) => s.getTax);
   const getTotal = useCartStore((s) => s.getTotal);
+  const paymentSettings = useSettingsStore((s) => s.settings.payment);
   const promoCode = useCartStore((s) => s.promoCode);
   const clearCart = useCartStore((s) => s.clearCart);
   const addOrder = useOrdersStore((s) => s.addOrder);
@@ -35,6 +44,15 @@ export default function Checkout() {
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+
+  // Only offer the payment methods enabled in Admin → Settings.
+  const enabledMethods = [
+    paymentSettings.cardEnabled !== false ? "card" : null,
+    paymentSettings.codEnabled !== false ? "cod" : null,
+  ].filter(Boolean);
+  const paymentMethod = enabledMethods.includes(form.paymentMethod)
+    ? form.paymentMethod
+    : enabledMethods[0] ?? form.paymentMethod;
 
   if (items.length === 0) {
     return (
@@ -51,8 +69,8 @@ export default function Checkout() {
   }
 
   function update(field, value) {
-    setForm((f) => ({ ...f, [field]: value }));
-    if (errors[field]) setErrors((e) => ({ ...e, [field]: null }));
+    setForm((current) => ({ ...current, [field]: value }));
+    if (errors[field]) setErrors((current) => ({ ...current, [field]: null }));
   }
 
   function formatCardNumberInput(value) {
@@ -75,9 +93,12 @@ export default function Checkout() {
     if (!phoneDigits || phoneDigits.length < 10) errs.phone = "Enter a valid phone number.";
     if (!form.address.trim()) errs.address = "Shipping address is required.";
     if (!form.city.trim()) errs.city = "City is required.";
-    if (!/^\d{4,6}$/.test(form.zip.trim())) errs.zip = "Enter a valid ZIP/postal code.";
+    if (form.zip.trim() && !/^[A-Za-z0-9 -]{3,10}$/.test(form.zip.trim())) {
+      errs.zip = "Enter a valid ZIP/postal code.";
+    }
+    if (form.notes.length > 1000) errs.notes = "Notes must be 1000 characters or fewer.";
 
-    if (form.paymentMethod === "card") {
+    if (paymentMethod === "card") {
       const cardDigits = form.cardNumber.replace(/\D/g, "");
       if (cardDigits.length !== 16) errs.cardNumber = "Card number must be 16 digits.";
       if (!form.cardName.trim()) errs.cardName = "Name on card is required.";
@@ -111,52 +132,58 @@ export default function Checkout() {
     }
 
     setSubmitting(true);
-    // Simulate payment processing latency
-    await new Promise((resolve) => setTimeout(resolve, 1200));
 
-    const order = {
-      id: generateOrderId(),
-      items,
-      subtotal: getSubtotal(),
-      discount: getDiscount(),
-      shipping: getShipping(),
-      total: getTotal(),
-      promoCode,
-      paymentMethod: form.paymentMethod,
-      shipping_address: {
-        fullName: form.fullName,
-        email: form.email,
-        phone: form.phone,
-        address: form.address,
-        city: form.city,
-        zip: form.zip,
-        country: form.country,
-      },
-      estimatedDelivery: estimatedDeliveryRange(),
-      createdAt: new Date().toISOString(),
-    };
+    try {
+      const order = await ordersApi.create({
+        items: items.map((item) => ({ productId: item.id, qty: item.qty })),
+        shippingAddress: {
+          fullName: form.fullName.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim(),
+          address: form.address.trim(),
+          city: form.city.trim(),
+          zip: form.zip.trim() || undefined,
+          country: form.country,
+        },
+        notes: form.notes.trim() || undefined,
+        paymentMethod,
+        promoCode: promoCode || undefined,
+      });
 
-    addOrder(order);
-    clearCart();
-    setSubmitting(false);
-    toast.success("Order placed successfully!");
-    navigate("/order-confirmation", { state: { orderId: order.id } });
+      const normalized = normalizeOrder(order);
+      addOrder(normalized);
+      clearCart();
+      toast.success("Order placed successfully!");
+      navigate("/order-confirmation", { state: { orderId: normalized.id } });
+    } catch (error) {
+      const fieldErrors = getFieldErrors(error);
+      if (Object.keys(fieldErrors).length > 0) {
+        setErrors((current) => ({ ...current, ...fieldErrors }));
+      }
+      toast.error(getErrorMessage(error, "Could not place your order."));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   const subtotal = getSubtotal();
   const discount = getDiscount();
   const shippingCost = getShipping();
+  const tax = getTax();
   const total = getTotal();
 
   return (
     <div className="page section">
       <div className="container">
-        <h1 style={{ marginBottom: "var(--sp-6)" }}>Checkout</h1>
+        <header className="page-header">
+          <h1>Checkout</h1>
+          <p>No account needed — just tell us who you are and where to deliver.</p>
+        </header>
         <form onSubmit={handleSubmit} noValidate>
           <div className={styles.layout}>
             <div>
               <div className={`card ${styles.formSection}`}>
-                <h3><span className={styles.stepBadge}>1</span> Shipping &amp; Contact</h3>
+                <h3><span className={styles.stepBadge}>1</span> Shipping &amp; contact</h3>
                 <div className="field-row">
                   <div className="field">
                     <label htmlFor="fullName">Full Name *</label>
@@ -186,7 +213,7 @@ export default function Checkout() {
                     {errors.city && <p className="field-error">{errors.city}</p>}
                   </div>
                   <div className="field">
-                    <label htmlFor="zip">ZIP / Postal Code *</label>
+                    <label htmlFor="zip">ZIP / Postal Code</label>
                     <input id="zip" value={form.zip} onChange={(e) => update("zip", e.target.value)} className={errors.zip ? "has-error" : ""} placeholder="94920" />
                     {errors.zip && <p className="field-error">{errors.zip}</p>}
                   </div>
@@ -200,22 +227,47 @@ export default function Checkout() {
                     <option>Australia</option>
                   </select>
                 </div>
+                <div className="field">
+                  <label htmlFor="notes">Additional information (optional)</label>
+                  <textarea
+                    id="notes"
+                    rows={3}
+                    maxLength={1000}
+                    value={form.notes}
+                    onChange={(e) => update("notes", e.target.value)}
+                    className={errors.notes ? "has-error" : ""}
+                    placeholder="Delivery instructions, landmark, preferred delivery time…"
+                  />
+                  {errors.notes && <p className="field-error">{errors.notes}</p>}
+                </div>
               </div>
 
               <div className={`card ${styles.formSection}`}>
-                <h3><span className={styles.stepBadge}>2</span> Payment Method</h3>
+                <h3><span className={styles.stepBadge}>2</span> Payment method</h3>
                 <div className={styles.paymentOptions}>
-                  <label className={`${styles.paymentOption} ${form.paymentMethod === "card" ? styles.active : ""}`}>
-                    <input type="radio" name="paymentMethod" value="card" checked={form.paymentMethod === "card"} onChange={() => update("paymentMethod", "card")} />
-                    <span>💳 Credit / Debit Card</span>
+                  {enabledMethods.includes("card") && (
+                  <label className={`${styles.paymentOption} ${paymentMethod === "card" ? styles.active : ""}`}>
+                    <input type="radio" name="paymentMethod" value="card" checked={paymentMethod === "card"} onChange={() => update("paymentMethod", "card")} />
+                    <span className={styles.paymentIcon} aria-hidden="true"><LuCreditCard /></span>
+                    <span className={styles.paymentText}>
+                      <strong>Credit / Debit Card</strong>
+                      <small>Visa, Mastercard, Amex</small>
+                    </span>
                   </label>
-                  <label className={`${styles.paymentOption} ${form.paymentMethod === "cod" ? styles.active : ""}`}>
-                    <input type="radio" name="paymentMethod" value="cod" checked={form.paymentMethod === "cod"} onChange={() => update("paymentMethod", "cod")} />
-                    <span>💵 Cash on Delivery</span>
+                  )}
+                  {enabledMethods.includes("cod") && (
+                  <label className={`${styles.paymentOption} ${paymentMethod === "cod" ? styles.active : ""}`}>
+                    <input type="radio" name="paymentMethod" value="cod" checked={paymentMethod === "cod"} onChange={() => update("paymentMethod", "cod")} />
+                    <span className={styles.paymentIcon} aria-hidden="true"><LuBanknote /></span>
+                    <span className={styles.paymentText}>
+                      <strong>Cash on Delivery</strong>
+                      <small>Pay when it arrives</small>
+                    </span>
                   </label>
+                  )}
                 </div>
 
-                {form.paymentMethod === "card" ? (
+                {paymentMethod === "card" ? (
                   <>
                     <div className="field">
                       <label htmlFor="cardName">Name on Card *</label>
@@ -263,7 +315,8 @@ export default function Checkout() {
                   </>
                 ) : (
                   <p className={styles.codNote}>
-                    💵 Pay with cash when your order arrives. Please have the exact amount ready: <strong>{formatPrice(total)}</strong>.
+                    <LuBanknote aria-hidden="true" />
+                    <span>Pay with cash when your order arrives. Please have the exact amount ready: <strong>{formatPrice(total)}</strong>.</span>
                   </p>
                 )}
               </div>
@@ -273,10 +326,10 @@ export default function Checkout() {
               <h3>Order Summary</h3>
               {items.map((item) => (
                 <div key={item.id} className={styles.miniItem}>
-                  <img src={item.image} alt={item.name} />
+                  <img src={imageUrl(item.image, IMAGE_SIZES.miniThumb)} alt={item.name} />
                   <div>
-                    {item.name}
-                    <div className={styles.qty}>Qty {item.qty}</div>
+                    <span className={styles.miniName}>{item.name}</span>
+                    <span className={styles.qty}>Qty {item.qty}</span>
                   </div>
                   <span>{formatPrice(item.price * item.qty)}</span>
                 </div>
@@ -286,7 +339,7 @@ export default function Checkout() {
                 <span>{formatPrice(subtotal)}</span>
               </div>
               {discount > 0 && (
-                <div className={styles.summaryRow}>
+                <div className={`${styles.summaryRow} ${styles.discount}`}>
                   <span>Discount ({promoCode})</span>
                   <span>−{formatPrice(discount)}</span>
                 </div>
@@ -295,13 +348,24 @@ export default function Checkout() {
                 <span>Shipping</span>
                 <span>{shippingCost === 0 ? "Free" : formatPrice(shippingCost)}</span>
               </div>
+              {tax > 0 && (
+                <div className={styles.summaryRow}>
+                  <span>Tax</span>
+                  <span>{formatPrice(tax)}</span>
+                </div>
+              )}
               <div className={`${styles.summaryRow} ${styles.total}`}>
                 <span>Total</span>
                 <span>{formatPrice(total)}</span>
               </div>
-              <button type="submit" className="btn btn-accent btn-block" style={{ marginTop: "var(--sp-5)" }} disabled={submitting}>
-                {submitting ? "Processing…" : "Place Order"}
+              <button type="submit" className={`btn btn-accent btn-block btn-lg ${styles.placeBtn}`} disabled={submitting}>
+                <LuLock aria-hidden="true" />
+                {submitting ? "Placing your order…" : `Place Order · ${formatPrice(total)}`}
               </button>
+              <p className={styles.secureNote}>
+                <LuShieldCheck aria-hidden="true" />
+                Your details are only used to deliver this order.
+              </p>
             </aside>
           </div>
         </form>

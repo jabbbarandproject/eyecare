@@ -1,3 +1,5 @@
+import { LuRotateCcw, LuShieldCheck, LuStethoscope, LuTruck } from "react-icons/lu";
+
 export const TESTIMONIALS = [
   {
     id: "t1",
@@ -34,8 +36,8 @@ export const TESTIMONIALS = [
 ];
 
 export const TRUST_BADGES = [
-  { id: "b1", icon: "🩺", label: "Board-Certified Ophthalmologists" },
-  { id: "b2", icon: "🛡️", label: "2-Year Frame Warranty" },
-  { id: "b3", icon: "🚚", label: "Free 3–5 Day Delivery" },
-  { id: "b4", icon: "↩️", label: "30-Day Easy Returns" },
+  { id: "b1", Icon: LuStethoscope, label: "Board-Certified Ophthalmologists", detail: "15+ years of clinical care" },
+  { id: "b2", Icon: LuShieldCheck, label: "2-Year Frame Warranty", detail: "On every pair we sell" },
+  { id: "b3", Icon: LuTruck, label: "Free 3–5 Day Delivery", detail: "On qualifying orders" },
+  { id: "b4", Icon: LuRotateCcw, label: "30-Day Easy Returns", detail: "No questions asked" },
 ];
