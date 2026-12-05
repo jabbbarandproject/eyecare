@@ -1,0 +1,25 @@
+# Optional: run PostgreSQL locally with Docker.
+# Usage:  docker compose up -d
+# Then set DATABASE_URL in .env to match the credentials below.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: lumen-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: lumen_eyecare
+    ports:
+      - "5432:5432"
+    volumes:
+      - lumen_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d lumen_eyecare"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  lumen_postgres_data:
