@@ -384,6 +384,23 @@ export default function Orders() {
                 </InfoBlock>
               </div>
 
+              {detail.paymentMethod === "CARD" ? (
+                <div className="mt-4">
+                  <InfoBlock title="Card payment (Paddle)">
+                    <p className="text-sm text-ink-800">
+                      {detail.paidAt
+                        ? `Paid ${formatDateTime(detail.paidAt)}`
+                        : "Not paid yet: the customer can pay from the confirmation or tracking page."}
+                    </p>
+                    {detail.paddleTransactionId ? (
+                      <p className="break-all font-mono text-xs text-ink-500">
+                        Transaction {detail.paddleTransactionId}
+                      </p>
+                    ) : null}
+                  </InfoBlock>
+                </div>
+              ) : null}
+
               <div className="mt-4 overflow-hidden rounded-xl border border-solid border-sand-200">
                 <Table className="min-w-[480px]">
                   <TableHeader>

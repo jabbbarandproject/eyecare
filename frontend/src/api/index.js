@@ -9,3 +9,4 @@ export { appointmentsApi } from "./appointments.api";
 export { promosApi } from "./promos.api";
 export { contactApi } from "./contact.api";
 export { settingsApi } from "./settings.api";
+export { paymentsApi } from "./payments.api";

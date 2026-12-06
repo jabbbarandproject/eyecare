@@ -3,6 +3,7 @@ import {
   LuArrowRight,
   LuBanknote,
   LuCircleCheck,
+  LuClock,
   LuCreditCard,
   LuGlasses,
   LuMapPin,
@@ -10,6 +11,7 @@ import {
   LuTruck,
 } from "react-icons/lu";
 import { useOrdersStore } from "../store/useOrdersStore";
+import PayNowButton from "../components/PayNowButton";
 import { formatPrice } from "../utils/format";
 import { IMAGE_SIZES, imageUrl } from "../lib/image";
 import styles from "./OrderConfirmation.module.css";
@@ -17,8 +19,8 @@ import styles from "./OrderConfirmation.module.css";
 export default function OrderConfirmation() {
   const location = useLocation();
   const orderId = location.state?.orderId;
-  const getOrderById = useOrdersStore((s) => s.getOrderById);
-  const order = orderId ? getOrderById(orderId) : null;
+  const order = useOrdersStore((s) => (orderId ? s.getOrderById(orderId) : null));
+  const updateOrder = useOrdersStore((s) => s.updateOrder);
 
   // If someone lands here directly (refresh with no state, or stale link),
   // send them to the shop rather than showing a broken confirmation page.
@@ -28,18 +30,32 @@ export default function OrderConfirmation() {
 
   const address = order.shippingAddress ?? {};
   const isCard = order.paymentMethod === "CARD" || order.paymentMethod === "card";
+  const customerEmail = order.customerEmail ?? address.email ?? "";
+  const isPaid = order.paymentStatus === "PAID";
+  const awaitingPayment = isCard && !isPaid;
   const trackHref = `/track?order=${encodeURIComponent(order.orderNumber)}&email=${encodeURIComponent(
-    order.customerEmail ?? address.email ?? ""
+    customerEmail
   )}`;
+
+  function handlePaid() {
+    // The webhook confirms it on the server; reflect it here straight away.
+    updateOrder(order.orderNumber, { paymentStatus: "PAID", status: "CONFIRMED" });
+  }
 
   return (
     <div className="page section">
       <div className="container">
         <div className={`card ${styles.wrap}`}>
           <header className={styles.head}>
-            <span className={styles.icon} aria-hidden="true"><LuCircleCheck /></span>
-            <h1>Thank you — your order is in!</h1>
-            <p>We've received your order and will email you when it ships.</p>
+            <span className={`${styles.icon} ${awaitingPayment ? styles.iconPending : ""}`} aria-hidden="true">
+              {awaitingPayment ? <LuClock /> : <LuCircleCheck />}
+            </span>
+            <h1>{awaitingPayment ? "One last step — complete your payment" : "Thank you — your order is in!"}</h1>
+            <p>
+              {awaitingPayment
+                ? "Your order is reserved. Pay securely by card to confirm it."
+                : "We've received your order and will email you when it ships."}
+            </p>
             <span className={styles.orderId}>Order #{order.orderNumber ?? order.id}</span>
           </header>
 
@@ -64,7 +80,9 @@ export default function OrderConfirmation() {
               <span className="icon-chip" aria-hidden="true">{isCard ? <LuCreditCard /> : <LuBanknote />}</span>
               <div>
                 <span className={styles.infoLabel}>Payment</span>
-                <span className={styles.infoValue}>{isCard ? "Credit/Debit Card" : "Cash on Delivery"}</span>
+                <span className={styles.infoValue}>
+                  {isCard ? (isPaid ? "Card · Paid" : "Card · Awaiting payment") : "Cash on Delivery"}
+                </span>
               </div>
             </div>
           </div>
@@ -114,7 +132,18 @@ export default function OrderConfirmation() {
           </div>
 
           <div className={styles.actions}>
-            <Link to={trackHref} className="btn btn-primary">
+            {awaitingPayment ? (
+              <PayNowButton
+                orderNumber={order.orderNumber}
+                email={customerEmail}
+                transactionId={location.state?.transactionId}
+                autoOpen={Boolean(location.state?.payNow)}
+                onPaid={handlePaid}
+              >
+                Pay {formatPrice(order.total)} Now
+              </PayNowButton>
+            ) : null}
+            <Link to={trackHref} className={awaitingPayment ? "btn btn-outline" : "btn btn-primary"}>
               <LuPackageSearch aria-hidden="true" />
               Track This Order
             </Link>

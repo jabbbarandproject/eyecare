@@ -21,6 +21,15 @@ export const useOrdersStore = create(
         }));
       },
 
+      /** Merges fields into a saved order (e.g. after a card payment). */
+      updateOrder: (orderNumber, patch) => {
+        set((state) => ({
+          orders: state.orders.map((order) =>
+            order.orderNumber === orderNumber ? { ...order, ...patch } : order
+          ),
+        }));
+      },
+
       getOrderById: (identifier) =>
         get().orders.find(
           (order) => order.id === identifier || order.orderNumber === identifier

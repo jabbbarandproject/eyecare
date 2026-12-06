@@ -24,6 +24,11 @@
   color: var(--color-success);
 }
 
+.iconPending {
+  background: var(--color-amber-100, rgba(217, 148, 46, 0.14));
+  color: var(--color-amber-600);
+}
+
 .icon svg {
   width: 36px;
   height: 36px;

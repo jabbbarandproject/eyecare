@@ -11,6 +11,7 @@ const NAV_LINKS = [
   { to: "/shop", label: "Shop" },
   { to: "/about", label: "About" },
   { to: "/contact", label: "Contact" },
+  { to: "/track", label: "Track Order" },
 ];
 
 export default function Header() {

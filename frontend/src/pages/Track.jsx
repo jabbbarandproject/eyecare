@@ -6,6 +6,7 @@ import { appointmentsApi } from "../api/appointments.api";
 import { getErrorMessage } from "../api/axiosClient";
 import { formatPrice, formatTime } from "../utils/format";
 import { IMAGE_SIZES, imageUrl } from "../lib/image";
+import PayNowButton from "../components/PayNowButton";
 import styles from "./Track.module.css";
 
 const ORDER_STATUS = {
@@ -77,7 +78,7 @@ export default function Track() {
   const [result, setResult] = useState(null);
   const autoSubmitted = useRef(false);
 
-  async function lookup(kind, ref, mail) {
+  async function lookup(kind, ref, mail, { quiet = false } = {}) {
     const cleanRef = ref.trim();
     const cleanEmail = mail.trim();
     if (!cleanRef || !cleanEmail) {
@@ -85,9 +86,11 @@ export default function Track() {
       return;
     }
 
-    setLoading(true);
+    if (!quiet) {
+      setLoading(true);
+      setResult(null);
+    }
     setError("");
-    setResult(null);
     try {
       const data =
         kind === "order"
@@ -190,7 +193,16 @@ export default function Track() {
             </button>
           </form>
 
-          {result?.kind === "order" ? <OrderResult order={result.data} /> : null}
+          {result?.kind === "order" ? (
+            <OrderResult
+              order={result.data}
+              email={email.trim()}
+              onPaid={() => {
+                // Give the Paddle webhook a moment to land, then refresh.
+                window.setTimeout(() => lookup("order", reference, email, { quiet: true }), 2500);
+              }}
+            />
+          ) : null}
           {result?.kind === "appointment" ? <AppointmentResult appointment={result.data} /> : null}
         </div>
       </div>
@@ -198,7 +210,7 @@ export default function Track() {
   );
 }
 
-function OrderResult({ order }) {
+function OrderResult({ order, email, onPaid }) {
   const address = order.shippingAddress ?? {};
   const stopped = order.status === "CANCELLED" || order.status === "REFUNDED";
   const currentStep = ORDER_STEPS.indexOf(order.status);
@@ -245,6 +257,17 @@ function OrderResult({ order }) {
           <h4>Payment</h4>
           <p>{order.paymentMethod === "CARD" ? "Credit/Debit Card" : "Cash on Delivery"}</p>
           <p><strong>Status:</strong> {PAYMENT_STATUS[order.paymentStatus] ?? order.paymentStatus}</p>
+          {order.paidAt ? <p><strong>Paid:</strong> {formatDateTime(order.paidAt)}</p> : null}
+          {order.paymentMethod === "CARD" && order.paymentStatus !== "PAID" && !stopped ? (
+            <PayNowButton
+              orderNumber={order.orderNumber}
+              email={email}
+              onPaid={onPaid}
+              className={`btn btn-accent btn-sm ${styles.payBtn}`}
+            >
+              {order.paymentStatus === "FAILED" ? "Try Payment Again" : "Pay Now"}
+            </PayNowButton>
+          ) : null}
         </div>
       </div>
 

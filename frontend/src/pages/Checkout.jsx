@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { LuBanknote, LuCreditCard, LuLock, LuShieldCheck } from "react-icons/lu";
@@ -8,6 +8,8 @@ import { useOrdersStore } from "../store/useOrdersStore";
 import { ordersApi } from "../api/orders.api";
 import { getErrorMessage, getFieldErrors } from "../api/axiosClient";
 import { normalizeOrder } from "../lib/adapters";
+import { getPaddleConfig, openPaddleCheckout } from "../lib/paddle";
+import { paymentsApi } from "../api/payments.api";
 import { formatPrice } from "../utils/format";
 import { IMAGE_SIZES, imageUrl } from "../lib/image";
 import styles from "./Checkout.module.css";
@@ -22,10 +24,6 @@ const initialForm = {
   country: "United States",
   notes: "",
   paymentMethod: "card",
-  cardNumber: "",
-  cardName: "",
-  expiry: "",
-  cvv: "",
 };
 
 export default function Checkout() {
@@ -44,15 +42,28 @@ export default function Checkout() {
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  // null while loading; card checkout needs Paddle configured on the API.
+  const [paddleEnabled, setPaddleEnabled] = useState(null);
 
-  // Only offer the payment methods enabled in Admin → Settings.
+  useEffect(() => {
+    let active = true;
+    getPaddleConfig().then((config) => {
+      if (active) setPaddleEnabled(Boolean(config.enabled));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Only offer the payment methods enabled in Admin → Settings (and, for
+  // cards, only when Paddle is set up).
   const enabledMethods = [
-    paymentSettings.cardEnabled !== false ? "card" : null,
+    paymentSettings.cardEnabled !== false && paddleEnabled ? "card" : null,
     paymentSettings.codEnabled !== false ? "cod" : null,
   ].filter(Boolean);
   const paymentMethod = enabledMethods.includes(form.paymentMethod)
     ? form.paymentMethod
-    : enabledMethods[0] ?? form.paymentMethod;
+    : enabledMethods[0] ?? null;
 
   if (items.length === 0) {
     return (
@@ -73,17 +84,6 @@ export default function Checkout() {
     if (errors[field]) setErrors((current) => ({ ...current, [field]: null }));
   }
 
-  function formatCardNumberInput(value) {
-    const digits = value.replace(/\D/g, "").slice(0, 16);
-    return digits.replace(/(.{4})/g, "$1 ").trim();
-  }
-
-  function formatExpiryInput(value) {
-    const digits = value.replace(/\D/g, "").slice(0, 4);
-    if (digits.length <= 2) return digits;
-    return `${digits.slice(0, 2)}/${digits.slice(2)}`;
-  }
-
   function validate() {
     const errs = {};
     if (!form.fullName.trim()) errs.fullName = "Full name is required.";
@@ -98,32 +98,54 @@ export default function Checkout() {
     }
     if (form.notes.length > 1000) errs.notes = "Notes must be 1000 characters or fewer.";
 
-    if (paymentMethod === "card") {
-      const cardDigits = form.cardNumber.replace(/\D/g, "");
-      if (cardDigits.length !== 16) errs.cardNumber = "Card number must be 16 digits.";
-      if (!form.cardName.trim()) errs.cardName = "Name on card is required.";
-      if (!/^\d{2}\/\d{2}$/.test(form.expiry.trim())) {
-        errs.expiry = "Use MM/YY format.";
-      } else {
-        const [mm, yy] = form.expiry.split("/").map(Number);
-        if (mm < 1 || mm > 12) errs.expiry = "Enter a valid month (01–12).";
-        else {
-          const now = new Date();
-          const currentYY = now.getFullYear() % 100;
-          const currentMM = now.getMonth() + 1;
-          if (yy < currentYY || (yy === currentYY && mm < currentMM)) {
-            errs.expiry = "Card has expired.";
-          }
-        }
-      }
-      if (!/^\d{3,4}$/.test(form.cvv.trim())) errs.cvv = "CVV must be 3–4 digits.";
-    }
 
     return errs;
   }
 
+  /** Opens Paddle for a freshly created card order and waits for the outcome. */
+  async function payWithPaddle(order, transactionId) {
+    const email = form.email.trim();
+
+    async function abandon(message) {
+      // Not paid: remove the unpaid order (stock goes back) and keep the cart.
+      try {
+        await paymentsApi.releaseOrder(order.orderNumber, email);
+      } catch (releaseError) {
+        // Already paid after all? Then it is a success, not an abandon.
+        if (releaseError?.status === 409) {
+          addOrder({ ...order, paymentStatus: "PAID", status: "CONFIRMED" });
+          clearCart();
+          navigate("/order-confirmation", { state: { orderId: order.id } });
+          return;
+        }
+      }
+      setSubmitting(false);
+      toast.error(message);
+    }
+
+    try {
+      await openPaddleCheckout({
+        transactionId,
+        email,
+        onCompleted: () => {
+          addOrder({ ...order, paymentStatus: "PAID", status: "CONFIRMED" });
+          clearCart();
+          toast.success("Payment received — thank you!");
+          navigate("/order-confirmation", { state: { orderId: order.id } });
+        },
+        onClosed: () => abandon("Payment was not completed, so no order was placed. Your cart is still here."),
+      });
+    } catch (error) {
+      await abandon(getErrorMessage(error, "Could not open the payment form. Please try again."));
+    }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
+    if (!paymentMethod) {
+      toast.error("Choose a payment method to continue.");
+      return;
+    }
     const errs = validate();
     setErrors(errs);
     if (Object.keys(errs).length > 0) {
@@ -132,6 +154,8 @@ export default function Checkout() {
     }
 
     setSubmitting(true);
+    // While Paddle's form is open the button stays disabled; payWithPaddle resets it.
+    let paymentInProgress = false;
 
     try {
       const order = await ordersApi.create({
@@ -151,6 +175,15 @@ export default function Checkout() {
       });
 
       const normalized = normalizeOrder(order);
+
+      if (order.payment?.provider === "paddle") {
+        // Card order: take payment first. The thank-you page only appears once
+        // Paddle confirms the payment; closing the form brings the shopper back here.
+        paymentInProgress = true;
+        await payWithPaddle(normalized, order.payment.transactionId);
+        return;
+      }
+
       addOrder(normalized);
       clearCart();
       toast.success("Order placed successfully!");
@@ -162,7 +195,7 @@ export default function Checkout() {
       }
       toast.error(getErrorMessage(error, "Could not place your order."));
     } finally {
-      setSubmitting(false);
+      if (!paymentInProgress) setSubmitting(false);
     }
   }
 
@@ -251,7 +284,7 @@ export default function Checkout() {
                     <span className={styles.paymentIcon} aria-hidden="true"><LuCreditCard /></span>
                     <span className={styles.paymentText}>
                       <strong>Credit / Debit Card</strong>
-                      <small>Visa, Mastercard, Amex</small>
+                      <small>Secure checkout by Paddle</small>
                     </span>
                   </label>
                   )}
@@ -268,56 +301,22 @@ export default function Checkout() {
                 </div>
 
                 {paymentMethod === "card" ? (
-                  <>
-                    <div className="field">
-                      <label htmlFor="cardName">Name on Card *</label>
-                      <input id="cardName" value={form.cardName} onChange={(e) => update("cardName", e.target.value)} className={errors.cardName ? "has-error" : ""} />
-                      {errors.cardName && <p className="field-error">{errors.cardName}</p>}
-                    </div>
-                    <div className="field">
-                      <label htmlFor="cardNumber">Card Number *</label>
-                      <input
-                        id="cardNumber"
-                        value={form.cardNumber}
-                        onChange={(e) => update("cardNumber", formatCardNumberInput(e.target.value))}
-                        className={errors.cardNumber ? "has-error" : ""}
-                        placeholder="1234 5678 9012 3456"
-                        inputMode="numeric"
-                      />
-                      {errors.cardNumber && <p className="field-error">{errors.cardNumber}</p>}
-                    </div>
-                    <div className={styles.cardFieldsRow}>
-                      <div className="field">
-                        <label htmlFor="expiry">Expiry (MM/YY) *</label>
-                        <input
-                          id="expiry"
-                          value={form.expiry}
-                          onChange={(e) => update("expiry", formatExpiryInput(e.target.value))}
-                          className={errors.expiry ? "has-error" : ""}
-                          placeholder="08/27"
-                          inputMode="numeric"
-                        />
-                        {errors.expiry && <p className="field-error">{errors.expiry}</p>}
-                      </div>
-                      <div className="field">
-                        <label htmlFor="cvv">CVV *</label>
-                        <input
-                          id="cvv"
-                          value={form.cvv}
-                          onChange={(e) => update("cvv", e.target.value.replace(/\D/g, "").slice(0, 4))}
-                          className={errors.cvv ? "has-error" : ""}
-                          placeholder="123"
-                          inputMode="numeric"
-                        />
-                        {errors.cvv && <p className="field-error">{errors.cvv}</p>}
-                      </div>
-                    </div>
-                  </>
-                ) : (
+                  <p className={styles.codNote}>
+                    <LuLock aria-hidden="true" />
+                    <span>
+                      After you place the order, a secure payment form from our payment partner Paddle opens.
+                      Your card details never touch our servers.
+                    </span>
+                  </p>
+                ) : paymentMethod === "cod" ? (
                   <p className={styles.codNote}>
                     <LuBanknote aria-hidden="true" />
                     <span>Pay with cash when your order arrives. Please have the exact amount ready: <strong>{formatPrice(total)}</strong>.</span>
                   </p>
+                ) : paddleEnabled === null ? (
+                  <p className={styles.codNote}>Loading payment options…</p>
+                ) : (
+                  <p className={styles.codNote}>Online ordering is paused right now. Please contact us to place an order.</p>
                 )}
               </div>
             </div>
@@ -358,9 +357,13 @@ export default function Checkout() {
                 <span>Total</span>
                 <span>{formatPrice(total)}</span>
               </div>
-              <button type="submit" className={`btn btn-accent btn-block btn-lg ${styles.placeBtn}`} disabled={submitting}>
+              <button type="submit" className={`btn btn-accent btn-block btn-lg ${styles.placeBtn}`} disabled={submitting || !paymentMethod}>
                 <LuLock aria-hidden="true" />
-                {submitting ? "Placing your order…" : `Place Order · ${formatPrice(total)}`}
+                {submitting
+                  ? "Placing your order…"
+                  : paymentMethod === "card"
+                    ? `Continue to Payment · ${formatPrice(total)}`
+                    : `Place Order · ${formatPrice(total)}`}
               </button>
               <p className={styles.secureNote}>
                 <LuShieldCheck aria-hidden="true" />

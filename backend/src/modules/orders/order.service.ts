@@ -5,6 +5,7 @@ import { generateOrderNumber } from "../../utils/ids.js";
 import { round2, toNumber } from "../../utils/money.js";
 import { buildPaginationMeta, getPagination } from "../../utils/pagination.js";
 import { evaluatePromo } from "../promos/promo.service.js";
+import { assertPaddleConfigured, createPaddleTransaction } from "../payments/payment.service.js";
 import type {
   AdminOrderQuery,
   CreateOrderBody,
@@ -66,6 +67,11 @@ async function assertPaymentMethodEnabled(method: "CARD" | "COD") {
   const setting = await prisma.setting.findUnique({ where: { key: "payment" } });
   const value = (setting?.value ?? {}) as Record<string, unknown>;
   const enabled = method === "CARD" ? value.cardEnabled !== false : value.codEnabled !== false;
+
+  if (enabled && method === "CARD") {
+    // Card payments go through Paddle, so its keys must be configured too.
+    assertPaddleConfigured();
+  }
 
   if (!enabled) {
     throw ApiError.badRequest(
@@ -192,14 +198,55 @@ export async function createOrder(input: CreateOrderBody) {
           })),
         },
         statusHistory: {
-          create: { status: "PENDING", note: "Order placed" },
+          create: {
+            status: "PENDING",
+            note: input.paymentMethod === "CARD" ? "Order placed — awaiting card payment" : "Order placed",
+          },
         },
       },
       include: orderInclude,
     });
   });
 
-  return order;
+  if (input.paymentMethod !== "CARD") {
+    return { ...order, payment: null };
+  }
+
+  try {
+    const transactionId = await createPaddleTransaction(order);
+    return {
+      ...order,
+      paddleTransactionId: transactionId,
+      payment: { provider: "paddle" as const, transactionId },
+    };
+  } catch (error) {
+    // Paddle could not start the payment: undo the order so stock and promo usage are restored.
+    await discardUnpaidOrder(order.id);
+    throw error;
+  }
+}
+
+/** Removes an order that never reached payment and puts its stock back. */
+export async function discardUnpaidOrder(orderId: string) {
+  await prisma.$transaction(async (tx) => {
+    const order = await tx.order.findUnique({ where: { id: orderId }, include: { items: true } });
+    if (!order) return;
+
+    for (const item of order.items) {
+      if (!item.productId) continue;
+      await tx.product.update({
+        where: { id: item.productId },
+        data: { stock: { increment: item.qty } },
+      });
+    }
+    if (order.promoCodeId) {
+      await tx.promoCode.update({
+        where: { id: order.promoCodeId },
+        data: { usedCount: { decrement: 1 } },
+      });
+    }
+    await tx.order.delete({ where: { id: orderId } });
+  });
 }
 
 /**
@@ -223,6 +270,7 @@ const publicOrderSelect = {
   shippingAddress: true,
   estimatedDelivery: true,
   notes: true,
+  paidAt: true,
   createdAt: true,
   updatedAt: true,
   items: {

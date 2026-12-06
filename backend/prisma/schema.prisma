@@ -197,28 +197,31 @@ model Review {
 // ---------------------------------------------------------------------------
 
 model Order {
-  id                String        @id @default(cuid())
-  orderNumber       String        @unique
+  id                  String        @id @default(cuid())
+  orderNumber         String        @unique
   // Guest customer contact details captured at checkout.
-  customerName      String
-  customerEmail     String
-  customerPhone     String
-  status            OrderStatus   @default(PENDING)
-  paymentStatus     PaymentStatus @default(PENDING)
-  paymentMethod     PaymentMethod
-  subtotal          Decimal       @db.Decimal(10, 2)
-  discount          Decimal       @default(0) @db.Decimal(10, 2)
-  shipping          Decimal       @default(0) @db.Decimal(10, 2)
-  tax               Decimal       @default(0) @db.Decimal(10, 2)
-  total             Decimal       @db.Decimal(10, 2)
-  promoCode         String?
-  promoCodeId       String?
+  customerName        String
+  customerEmail       String
+  customerPhone       String
+  status              OrderStatus   @default(PENDING)
+  paymentStatus       PaymentStatus @default(PENDING)
+  paymentMethod       PaymentMethod
+  subtotal            Decimal       @db.Decimal(10, 2)
+  discount            Decimal       @default(0) @db.Decimal(10, 2)
+  shipping            Decimal       @default(0) @db.Decimal(10, 2)
+  tax                 Decimal       @default(0) @db.Decimal(10, 2)
+  total               Decimal       @db.Decimal(10, 2)
+  promoCode           String?
+  promoCodeId         String?
   // { address, city, zip?, country } — where the order is delivered.
-  shippingAddress   Json
-  estimatedDelivery String?
-  notes             String?
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
+  shippingAddress     Json
+  estimatedDelivery   String?
+  notes               String?
+  // Paddle transaction (txn_...) for card payments, and when it was paid.
+  paddleTransactionId String?       @unique
+  paidAt              DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
 
   promo         PromoCode?           @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
   items         OrderItem[]

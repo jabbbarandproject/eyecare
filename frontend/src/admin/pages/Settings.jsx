@@ -233,8 +233,8 @@ export default function Settings() {
       <Section title="Payment methods" description="Which options shoppers see at checkout.">
         <div className="grid gap-3 sm:grid-cols-2">
           <ToggleRow
-            title="Card"
-            description="Credit / debit card at checkout."
+            title="Card (Paddle)"
+            description="Secure card checkout by Paddle. Shown only once the Paddle keys are set on the server."
             checked={form.payment.cardEnabled}
             onChange={(value) => setField("payment", "cardEnabled", value)}
           />

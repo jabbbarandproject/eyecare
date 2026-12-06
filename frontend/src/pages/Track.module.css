@@ -248,3 +248,7 @@
     text-align: left;
   }
 }
+
+.payBtn {
+  margin-top: var(--sp-3);
+}

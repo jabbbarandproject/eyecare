@@ -30,6 +30,19 @@ const envSchema = z.object({
     .min(1)
     .default("lumen-eyecare")
     .transform((folder) => folder.replace(/^\/+|\/+$/g, "")),
+
+  // Paddle Billing (card payments). Optional: card checkout stays off until
+  // the API key and client-side token are set. Sandbox and live keys differ.
+  PADDLE_ENVIRONMENT: z.enum(["sandbox", "production"]).default("sandbox"),
+  PADDLE_API_KEY: z.string().trim().optional(),
+  PADDLE_CLIENT_TOKEN: z.string().trim().optional(),
+  PADDLE_WEBHOOK_SECRET: z.string().trim().optional(),
+  PADDLE_CURRENCY: z
+    .string()
+    .trim()
+    .length(3)
+    .default("USD")
+    .transform((code) => code.toUpperCase()),
 });
 
 const parsed = envSchema.safeParse(process.env);
